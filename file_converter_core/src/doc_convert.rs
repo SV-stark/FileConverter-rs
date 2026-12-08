@@ -282,16 +282,16 @@ pub fn run_typst_conversion(
             let _ = fs::create_dir_all(parent);
         }
 
-        let mut child = Command::new(&typst_exe)
+        let mut cmd = Command::new(&typst_exe);
+        crate::path_helpers::hide_console_window(&mut cmd)
             .arg("compile")
             .arg(input_path)
             .arg(output_path)
             .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::piped())
-            .spawn()
-            .map_err(|e| {
-                FileConverterError::Invalid(format!("Failed to execute typst CLI: {:?}", e))
-            })?;
+            .stderr(std::process::Stdio::piped());
+        let mut child = cmd.spawn().map_err(|e| {
+            FileConverterError::Invalid(format!("Failed to execute typst CLI: {:?}", e))
+        })?;
 
         let start = std::time::Instant::now();
         let timeout = std::time::Duration::from_secs(120);

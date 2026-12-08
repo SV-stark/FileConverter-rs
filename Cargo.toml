@@ -8,15 +8,15 @@ resolver = "2"
 
 [workspace.dependencies]
 # Workspace internal crate
-file_converter_core = { path = "file_converter_core", version = "0.11.1" }
+file_converter_core = { path = "file_converter_core", version = "0.11.2" }
 
 # Serialization & Error handling
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
-quick-xml = { version = "0.36", features = ["serialize"] }
-compact_str = { version = "0.9", features = ["serde"] }
-strum = { version = "0.26", features = ["derive"] }
+quick-xml = { version = "0.42", features = ["serialize"] }
+compact_str = { version = "0.10", features = ["serde"] }
+strum = { version = "0.28", features = ["derive"] }
 
 # Network, Archive & System
 ureq = "3"
@@ -24,37 +24,37 @@ zip = "9"
 trash = "5.1"
 tempfile = "3"
 clipboard-win = "5.0"
-winreg = "0.52"
+winreg = "0.56"
 
 # Date & Time (migrated from chrono)
-jiff = "0.2"
+jiff = "1"
 
 # Performance, String & Data structures
 regex = { version = "1.11", default-features = false, features = ["std", "perf", "unicode-case", "unicode-perl"] }
 ahash = "0.8"
 smallvec = "1.13"
 memchr = "2.7"
-parking_lot = "0.12"
+parking_lot = "0.13"
 rayon = "1.12.0"
 bytemuck = "1.25.2"
 
 # Media & Document processing
 image = { version = "0.25.10", features = ["avif"] }
 heic = "0.1.6"
-hayro = "0.7.1"
-hayro-interpret = "0.7.0"
+hayro = "0.10"
+hayro-interpret = "0.10"
 fast_image_resize = { version = "6.0.0", features = ["image"] }
-oxipng = "9.0"
-resvg = "0.45"
+oxipng = "10"
+resvg = "0.51"
 jxl-oxide = { version = "0.12.6", features = ["image"] }
-lopdf = "0.42"
+lopdf = "0.48"
 pdf-writer = "0.15.0"
-ebook-rs = "0.18"
-pulldown-cmark = "0.12"
+ebook-rs = "0.21"
+pulldown-cmark = "0.13"
 infer = "0.22"
 
 # Hashing & Crypto
-sha2 = "0.10"
+sha2 = "0.11"
 hex = "0.4"
 
 # Logging & CLI
@@ -66,9 +66,8 @@ slint = "1.9"
 slint-build = "1.9"
 winres = "0.1"
 scopeguard = "1"
-windows-core = "=0.58.0"
-windows = { version = "=0.58.0", features = [
-    "implement",
+windows-core = "=0.101.0"
+windows = { version = "=0.101.0", features = [
     "Win32_Foundation",
     "Win32_UI_Shell",
     "Win32_UI_Shell_Common",

@@ -67,16 +67,29 @@ fn encode_powershell_script(script: &str) -> String {
 }
 
 pub fn convert_office_to_pdf(app: &str, input_path: &str, output_path: &str) -> Result<()> {
+    convert_office_to_pdf_with_progress(app, input_path, output_path, &|_, _| {})
+}
+
+fn convert_office_to_pdf_with_progress(
+    app: &str,
+    input_path: &str,
+    output_path: &str,
+    progress_callback: &(dyn Fn(f32, &str) + Sync),
+) -> Result<()> {
     let script = match app.to_lowercase().as_str() {
         "word" | "winword.exe" => {
             format!(
                 "$word = $null; $doc = $null; \
                  try {{ \
+                     Write-Output 'PROGRESS:0.15:Starting Word'; \
                      $word = New-Object -ComObject Word.Application; \
                      $word.Visible = $false; \
                      $word.DisplayAlerts = 0; \
+                     Write-Output 'PROGRESS:0.40:Opening document'; \
                      $doc = $word.Documents.Open('{}'); \
+                     Write-Output 'PROGRESS:0.75:Exporting PDF'; \
                      $doc.ExportAsFixedFormat('{}', 17, $false, 0, 0, 1, 1, 0, $true, $true, 1, $true); \
+                     Write-Output 'PROGRESS:0.95:Closing Word'; \
                  }} finally {{ \
                      if ($doc) {{ $doc.Close(0); }} \
                      if ($word) {{ $word.Quit(); }} \
@@ -91,11 +104,15 @@ pub fn convert_office_to_pdf(app: &str, input_path: &str, output_path: &str) -> 
             format!(
                 "$excel = $null; $wb = $null; \
                  try {{ \
+                     Write-Output 'PROGRESS:0.15:Starting Excel'; \
                      $excel = New-Object -ComObject Excel.Application; \
                      $excel.Visible = $false; \
                      $excel.DisplayAlerts = $false; \
+                     Write-Output 'PROGRESS:0.40:Opening workbook'; \
                      $wb = $excel.Workbooks.Open('{}', [System.Type]::Missing, $true); \
+                     Write-Output 'PROGRESS:0.75:Exporting PDF'; \
                      $wb.ExportAsFixedFormat(0, '{}'); \
+                     Write-Output 'PROGRESS:0.95:Closing Excel'; \
                  }} finally {{ \
                      if ($wb) {{ $wb.Close($false); }} \
                      if ($excel) {{ $excel.Quit(); }} \
@@ -110,9 +127,13 @@ pub fn convert_office_to_pdf(app: &str, input_path: &str, output_path: &str) -> 
             format!(
                 "$ppt = $null; $doc = $null; \
                  try {{ \
+                     Write-Output 'PROGRESS:0.15:Starting PowerPoint'; \
                      $ppt = New-Object -ComObject PowerPoint.Application; \
+                     Write-Output 'PROGRESS:0.40:Opening presentation'; \
                      $doc = $ppt.Presentations.Open('{}', $true, $true, $false); \
+                     Write-Output 'PROGRESS:0.75:Exporting PDF'; \
                      $doc.ExportAsFixedFormat('{}', 2); \
+                     Write-Output 'PROGRESS:0.95:Closing PowerPoint'; \
                  }} finally {{ \
                      if ($doc) {{ $doc.Close(); }} \
                      if ($ppt) {{ $ppt.Quit(); }} \
@@ -131,19 +152,40 @@ pub fn convert_office_to_pdf(app: &str, input_path: &str, output_path: &str) -> 
         }
     };
 
-    execute_powershell_with_timeout(&script, 300)
+    execute_powershell_with_timeout(&script, 300, progress_callback)
 }
 
-fn execute_powershell_with_timeout(script: &str, timeout_secs: u64) -> Result<()> {
+fn execute_powershell_with_timeout(
+    script: &str,
+    timeout_secs: u64,
+    progress_callback: &(dyn Fn(f32, &str) + Sync),
+) -> Result<()> {
     let encoded = encode_powershell_script(script);
-    let mut child = Command::new("powershell")
+    let mut cmd = Command::new("powershell");
+    crate::path_helpers::hide_console_window(&mut cmd)
         .args(["-NoProfile", "-NonInteractive", "-EncodedCommand", &encoded])
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .map_err(|e| {
-            FileConverterError::Office(format!("Failed to execute powershell: {:?}", e))
-        })?;
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    let mut child = cmd.spawn().map_err(|e| {
+        FileConverterError::Office(format!("Failed to execute powershell: {:?}", e))
+    })?;
+
+    let stdout_pipe = child.stdout.take();
+    let (prog_tx, prog_rx) = std::sync::mpsc::channel::<(f32, String)>();
+    let stdout_handle = std::thread::spawn(move || {
+        use std::io::{BufRead, BufReader};
+        if let Some(pipe) = stdout_pipe {
+            let reader = BufReader::new(pipe);
+            for line in reader.lines().map_while(|l| l.ok()) {
+                if let Some(rest) = line.strip_prefix("PROGRESS:")
+                    && let Some((pct_str, msg)) = rest.split_once(':')
+                    && let Ok(pct) = pct_str.parse::<f32>()
+                {
+                    let _ = prog_tx.send((pct.clamp(0.0, 1.0), msg.to_string()));
+                }
+            }
+        }
+    });
 
     let stderr_pipe = child.stderr.take();
     let stderr_handle = std::thread::spawn(move || {
@@ -158,8 +200,15 @@ fn execute_powershell_with_timeout(script: &str, timeout_secs: u64) -> Result<()
     let max_dur = std::time::Duration::from_secs(timeout_secs);
 
     loop {
+        while let Ok((pct, msg)) = prog_rx.try_recv() {
+            progress_callback(pct, &msg);
+        }
         match child.try_wait() {
             Ok(Some(status)) => {
+                let _ = stdout_handle.join();
+                while let Ok((pct, msg)) = prog_rx.try_recv() {
+                    progress_callback(pct, &msg);
+                }
                 let stderr_str = stderr_handle.join().unwrap_or_default();
                 if status.success() {
                     return Ok(());
@@ -291,7 +340,7 @@ pub fn convert_office_batch_to_pdf(app: &str, input_output_pairs: &[(&str, &str)
         }
     };
 
-    execute_powershell_with_timeout(&script, 300)
+    execute_powershell_with_timeout(&script, 300, &|_, _| {})
 }
 
 /// Human-readable application name for error messages.
@@ -337,7 +386,7 @@ pub fn run_office_conversion(
 
     if is_pdf_output {
         let output_pdf = &output_file_paths[0];
-        convert_office_to_pdf(app_name, input_path, output_pdf)?;
+        convert_office_to_pdf_with_progress(app_name, input_path, output_pdf, progress_callback)?;
         progress_callback(1.0, "Done");
     } else {
         // Export to intermediate PDF
@@ -352,7 +401,9 @@ pub fn run_office_conversion(
         );
         let temp_pdf_str = temp_pdf.to_string_lossy().to_string();
 
-        convert_office_to_pdf(app_name, input_path, &temp_pdf_str)?;
+        convert_office_to_pdf_with_progress(app_name, input_path, &temp_pdf_str, &|p, msg| {
+            progress_callback(p * 0.5, msg);
+        })?;
 
         // Determine actual page count of the generated intermediate PDF
         let page_count = image::get_pdf_page_count(&temp_pdf_str).unwrap_or(1);
@@ -379,7 +430,9 @@ pub fn run_office_conversion(
 
         // Convert intermediate PDF to images across all pages
         let conversion_res =
-            image::run_image_conversion(preset, &temp_pdf_str, &target_paths, progress_callback);
+            image::run_image_conversion(preset, &temp_pdf_str, &target_paths, &|p, msg| {
+                progress_callback(0.5 + p * 0.5, msg)
+            });
 
         // Clean up
         let _ = std::fs::remove_file(temp_pdf);

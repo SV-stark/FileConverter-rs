@@ -1103,7 +1103,7 @@ fn test_version_comparison() {
 fn test_csharp_date_format_tokens() {
     use file_converter_core::path_helpers::format_csharp_datetime;
 
-    let now: jiff::Zoned = "2024-03-05T14:07:09[UTC]".parse().unwrap();
+    let now: jiff::ZonedDateTime = "2024-03-05T14:07:09[UTC]".parse().unwrap();
     assert_eq!(
         format_csharp_datetime(&now, "yyyyMMdd-HHmmss"),
         "20240305-140709"

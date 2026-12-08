@@ -38,8 +38,8 @@ mod windows_core {
     pub use windows::core::*;
 }
 use windows::Win32::Foundation::{
-    BOOL, CLASS_E_CLASSNOTAVAILABLE, CLASS_E_NOAGGREGATION, E_FAIL, E_NOTIMPL, HANDLE, HMODULE,
-    LPARAM, S_FALSE, S_OK,
+    CLASS_E_CLASSNOTAVAILABLE, CLASS_E_NOAGGREGATION, E_FAIL, E_NOTIMPL, HANDLE, HMODULE, LPARAM,
+    S_FALSE, S_OK,
 };
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS,
@@ -50,7 +50,7 @@ use windows::Win32::System::Com::{
     IClassFactory_Impl, IDataObject, STGMEDIUM, TYMED_HGLOBAL,
 };
 use windows::Win32::System::Diagnostics::Debug::OutputDebugStringW;
-use windows::core::{GUID, HRESULT, Interface, PCWSTR, PSTR, PWSTR, Result, implement};
+use windows::core::{BOOL, GUID, HRESULT, Interface, PCWSTR, PSTR, PWSTR, Result, implement};
 
 #[link(name = "ole32")]
 unsafe extern "system" {
@@ -158,7 +158,7 @@ pub unsafe extern "system" fn DllMain(
                     // SAFETY: the bitmaps are ours and no menu can still be
                     // showing them once the DLL is being unloaded.
                     unsafe {
-                        let _ = DeleteObject(HBITMAP(raw as *mut c_void));
+                        let _ = DeleteObject(HBITMAP(raw as *mut c_void).into());
                     }
                 }
             }
@@ -256,11 +256,11 @@ fn create_argb_bitmap(size: i32) -> Option<(HBITMAP, *mut u32)> {
     // `bits` receives the pixel pointer owned by the returned section.
     let bmp = unsafe {
         CreateDIBSection(
-            HDC::default(),
+            Some(HDC::default()),
             &info,
             DIB_RGB_COLORS,
             &mut bits,
-            HANDLE::default(),
+            Some(HANDLE::default()),
             0,
         )
     }
@@ -268,7 +268,7 @@ fn create_argb_bitmap(size: i32) -> Option<(HBITMAP, *mut u32)> {
     if bits.is_null() {
         // SAFETY: `bmp` was just created and is not selected anywhere.
         unsafe {
-            let _ = DeleteObject(bmp);
+            let _ = DeleteObject(bmp.into());
         }
         return None;
     }
@@ -346,9 +346,9 @@ fn icon_to_bitmap(icon: HICON, size: i32) -> Option<HBITMAP> {
     // SAFETY: a memory DC is created, the fresh DIB section is selected into
     // it for the draw and deselected before the DC is deleted.
     unsafe {
-        let dc = CreateCompatibleDC(HDC::default());
+        let dc = CreateCompatibleDC(Some(HDC::default()));
         if dc.is_invalid() {
-            let _ = DeleteObject(bmp);
+            let _ = DeleteObject(bmp.into());
             return None;
         }
         let old = SelectObject(dc, HGDIOBJ(bmp.0));
@@ -360,13 +360,13 @@ fn icon_to_bitmap(icon: HICON, size: i32) -> Option<HBITMAP> {
             size,
             size,
             0,
-            windows::Win32::Graphics::Gdi::HBRUSH::default(),
+            Some(windows::Win32::Graphics::Gdi::HBRUSH::default()),
             DI_NORMAL,
         );
         SelectObject(dc, old);
         let _ = DeleteDC(dc);
         if drawn.is_err() {
-            let _ = DeleteObject(bmp);
+            let _ = DeleteObject(bmp.into());
             return None;
         }
     }
@@ -575,10 +575,10 @@ impl IShellExtInit_Impl for FileConverterShellExt_Impl {
     fn Initialize(
         &self,
         _pidlfolder: *const ITEMIDLIST,
-        pdtobj: Option<&IDataObject>,
+        pdtobj: windows_core::InRef<'_, IDataObject>,
         _hkeyprogid: HKEY,
     ) -> Result<()> {
-        if let Some(data_obj) = pdtobj {
+        if let Some(data_obj) = pdtobj.as_ref() {
             let files = get_selected_files_from_data_object(data_obj);
             if let Ok(mut lock) = self.selected_files.write() {
                 *lock = files;
@@ -826,10 +826,10 @@ impl IContextMenu_Impl for FileConverterShellExt_Impl {
         idcmdfirst: u32,
         idcmdlast: u32,
         uflags: u32,
-    ) -> Result<()> {
+    ) -> HRESULT {
         const CMF_DEFAULTONLY: u32 = 0x0001;
         // Returning MAKE_HRESULT(SEVERITY_SUCCESS, 0, 0): nothing added.
-        let nothing_added = || Err(windows::core::Error::from_hresult(HRESULT(0)));
+        let nothing_added = || HRESULT(0);
 
         if uflags & CMF_DEFAULTONLY != 0 {
             return nothing_added();
@@ -871,7 +871,9 @@ impl IContextMenu_Impl for FileConverterShellExt_Impl {
         // SAFETY: every menu handle used below is created here and either
         // handed to the shell's menu or destroyed by the guard.
         unsafe {
-            let h_sub_menu = CreatePopupMenu()?;
+            let Ok(h_sub_menu) = CreatePopupMenu() else {
+                return nothing_added();
+            };
             // `DestroyMenu` on the error path destroys nested folder menus too;
             // without it the USER handles leak inside long-lived explorer.exe.
             let sub_menu_guard = scopeguard::guard(h_sub_menu, |h| {
@@ -970,9 +972,7 @@ impl IContextMenu_Impl for FileConverterShellExt_Impl {
         }
 
         // MAKE_HRESULT(SEVERITY_SUCCESS, 0, largest id offset + 1).
-        Err(windows::core::Error::from_hresult(HRESULT(
-            needed_count as i32,
-        )))
+        HRESULT(needed_count as i32)
     }
 
     fn InvokeCommand(&self, pici: *const CMINVOKECOMMANDINFO) -> Result<()> {
@@ -1102,16 +1102,16 @@ fn shell_item_array_files(items: Option<&IShellItemArray>) -> Vec<String> {
 // the interface stays implemented so hosts that ask for it get sensible
 // answers: it opens the settings window with the selection staged.
 impl IExplorerCommand_Impl for FileConverterShellExt_Impl {
-    fn GetTitle(&self, _psiitemarray: Option<&IShellItemArray>) -> Result<PWSTR> {
+    fn GetTitle(&self, _psiitemarray: windows_core::InRef<'_, IShellItemArray>) -> Result<PWSTR> {
         string_to_cotaskmem_pwstr("File Converter")
     }
 
-    fn GetIcon(&self, _psiitemarray: Option<&IShellItemArray>) -> Result<PWSTR> {
+    fn GetIcon(&self, _psiitemarray: windows_core::InRef<'_, IShellItemArray>) -> Result<PWSTR> {
         let bin_path = get_bin_path();
         string_to_cotaskmem_pwstr(&bin_path.to_string_lossy())
     }
 
-    fn GetToolTip(&self, _psiitemarray: Option<&IShellItemArray>) -> Result<PWSTR> {
+    fn GetToolTip(&self, _psiitemarray: windows_core::InRef<'_, IShellItemArray>) -> Result<PWSTR> {
         string_to_cotaskmem_pwstr("Convert files with File Converter")
     }
 
@@ -1121,10 +1121,10 @@ impl IExplorerCommand_Impl for FileConverterShellExt_Impl {
 
     fn GetState(
         &self,
-        psiitemarray: Option<&IShellItemArray>,
+        psiitemarray: windows_core::InRef<'_, IShellItemArray>,
         _foktousecache: BOOL,
     ) -> Result<u32> {
-        let mut files = shell_item_array_files(psiitemarray);
+        let mut files = shell_item_array_files(psiitemarray.as_ref());
         if files.is_empty() {
             files = self
                 .selected_files
@@ -1143,10 +1143,10 @@ impl IExplorerCommand_Impl for FileConverterShellExt_Impl {
 
     fn Invoke(
         &self,
-        psiitemarray: Option<&IShellItemArray>,
-        _pbc: Option<&IBindCtx>,
+        psiitemarray: windows_core::InRef<'_, IShellItemArray>,
+        _pbc: windows_core::InRef<'_, IBindCtx>,
     ) -> Result<()> {
-        let mut files = shell_item_array_files(psiitemarray);
+        let mut files = shell_item_array_files(psiitemarray.as_ref());
         if files.is_empty() {
             if let Ok(lock) = self.selected_files.read() {
                 files = lock.clone();
@@ -1216,7 +1216,7 @@ fn module_path() -> Option<PathBuf> {
         let mut buf = vec![0u16; 1024];
         // SAFETY: `h` is a live module handle and `buf` a writable buffer
         // that outlives the call.
-        let len = unsafe { GetModuleFileNameW(h, &mut buf) };
+        let len = unsafe { GetModuleFileNameW(Some(h), &mut buf) };
         (len > 0).then(|| wide_to_path(&buf))
     };
 
@@ -1284,11 +1284,11 @@ struct FileConverterClassFactory;
 impl IClassFactory_Impl for FileConverterClassFactory_Impl {
     fn CreateInstance(
         &self,
-        punkouter: Option<&windows::core::IUnknown>,
+        punkouter: windows_core::InRef<'_, windows::core::IUnknown>,
         riid: *const GUID,
         ppvobject: *mut *mut c_void,
     ) -> Result<()> {
-        if punkouter.is_some() {
+        if punkouter.as_ref().is_some() {
             return Err(CLASS_E_NOAGGREGATION.into());
         }
 

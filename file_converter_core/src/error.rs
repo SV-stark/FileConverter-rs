@@ -8,6 +8,9 @@ pub enum FileConverterError {
     #[error("xml parsing error: {0}")]
     Xml(#[from] quick_xml::DeError),
 
+    #[error("xml serialization error: {0}")]
+    XmlSe(#[from] quick_xml::SeError),
+
     #[error("ffmpeg error: {0}")]
     Ffmpeg(String),
 

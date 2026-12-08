@@ -16,14 +16,18 @@ use std::io::{Cursor, Write};
 use std::path::Path;
 use std::sync::{Arc, LazyLock};
 
-static SHARED_FONTDB: LazyLock<Arc<resvg::usvg::fontdb::Database>> = LazyLock::new(|| {
-    let mut fontdb = resvg::usvg::fontdb::Database::new();
-    fontdb.load_system_fonts();
-    Arc::new(fontdb)
-});
+static SHARED_FONT_RESOLVER: LazyLock<resvg::usvg::FontdbResolver> =
+    LazyLock::new(resvg::usvg::FontdbResolver::system);
+
+fn usvg_resolvers() -> resvg::usvg::Resolvers<'static> {
+    resvg::usvg::Resolvers {
+        font: &*SHARED_FONT_RESOLVER,
+        ..Default::default()
+    }
+}
 
 use hayro::hayro_syntax::Pdf;
-use hayro::{RenderCache, RenderSettings, render};
+use hayro::{PixmapSettings, RenderCache, RenderSettings, render};
 use hayro_interpret::InterpreterSettings;
 use hayro_interpret::font::FontQuery;
 
@@ -80,11 +84,9 @@ pub fn get_image_dimensions(input_path: &str) -> Result<(u32, u32)> {
     let data = read_file_bytes(input_path, "image")?;
 
     if ext == "svg" {
-        let opt = resvg::usvg::Options {
-            fontdb: SHARED_FONTDB.clone(),
-            ..Default::default()
-        };
-        let tree = resvg::usvg::Tree::from_data(&data, &opt)
+        let opt = resvg::usvg::Options::default();
+        let resolvers = usvg_resolvers();
+        let tree = resvg::usvg::Tree::from_data(&data, &opt, &resolvers)
             .map_err(|e| FileConverterError::Image(format!("Failed to parse SVG: {:?}", e)))?;
         let size = tree.size().to_int_size();
         return Ok((size.width().max(1), size.height().max(1)));
@@ -225,11 +227,9 @@ fn floor_power_of_two(value: u32) -> u32 {
 
 /// Rasterizes SVG markup at the requested pixel size.
 pub fn rasterize_svg(svg: &str, width: u32, height: u32) -> Result<DynamicImage> {
-    let opt = resvg::usvg::Options {
-        fontdb: SHARED_FONTDB.clone(),
-        ..Default::default()
-    };
-    let tree = resvg::usvg::Tree::from_str(svg, &opt).map_err(|e| {
+    let opt = resvg::usvg::Options::default();
+    let resolvers = usvg_resolvers();
+    let tree = resvg::usvg::Tree::from_str(svg, &opt, &resolvers).map_err(|e| {
         FileConverterError::Image(format!("Failed to parse generated SVG: {:?}", e))
     })?;
 
@@ -258,11 +258,9 @@ fn decode_image_bytes(ext: &str, data: &[u8], preset: &ConversionPreset) -> Resu
     match ext {
         "svg" => {
             let scale_factor = parsed_scale(preset);
-            let opt = resvg::usvg::Options {
-                fontdb: SHARED_FONTDB.clone(),
-                ..Default::default()
-            };
-            let tree = resvg::usvg::Tree::from_data(data, &opt)
+            let opt = resvg::usvg::Options::default();
+            let resolvers = usvg_resolvers();
+            let tree = resvg::usvg::Tree::from_data(data, &opt, &resolvers)
                 .map_err(|e| FileConverterError::Image(format!("Failed to parse SVG: {:?}", e)))?;
 
             let size = tree.size().to_int_size();
@@ -440,7 +438,8 @@ fn run_pdf_page_conversion(
         ..Default::default()
     };
 
-    let render_settings = RenderSettings {
+    let render_settings = RenderSettings::default();
+    let pixmap_settings = PixmapSettings {
         x_scale: scale_factor,
         y_scale: scale_factor,
         ..Default::default()
@@ -458,21 +457,25 @@ fn run_pdf_page_conversion(
             progress_callback(done as f32 / page_count as f32, "Rendering PDF page");
 
             let local_cache = RenderCache::default();
-            let pixmap = render(page, &local_cache, &interp_settings, &render_settings);
+            let pixmap = render(
+                page,
+                &local_cache,
+                &interp_settings,
+                &render_settings,
+                &pixmap_settings,
+            );
 
             let width = pixmap.width() as u32;
             let height = pixmap.height() as u32;
 
             // hayro/vello stores premultiplied alpha; `image` expects straight RGBA.
-            let straight_rgba = pixmap.take_unpremultiplied();
-            let buffer = image::ImageBuffer::from_raw(
-                width,
-                height,
-                bytemuck::cast_slice(&straight_rgba).to_vec(),
-            )
-            .ok_or_else(|| {
-                FileConverterError::Image("Failed to create ImageBuffer from PDF page".to_string())
-            })?;
+            let straight_rgba = pixmap.take_rgba8(hayro::vello_cpu::peniko::ImageAlphaType::Alpha);
+            let buffer =
+                image::ImageBuffer::from_raw(width, height, straight_rgba).ok_or_else(|| {
+                    FileConverterError::Image(
+                        "Failed to create ImageBuffer from PDF page".to_string(),
+                    )
+                })?;
 
             // Rendered pages must honour the same rotation/clamp settings as
             // still images, otherwise presets such as "To Ico" or "Scale x%"
@@ -905,11 +908,11 @@ where
     if let Some(interlace_val) = preset.and_then(|p| p.get_setting_value("OxipngInterlace")) {
         if interlace_val.eq_ignore_ascii_case("true") || interlace_val.eq_ignore_ascii_case("adam7")
         {
-            options.interlace = Some(oxipng::Interlacing::Adam7);
+            options.interlace = Some(true);
         } else if interlace_val.eq_ignore_ascii_case("false")
             || interlace_val.eq_ignore_ascii_case("none")
         {
-            options.interlace = Some(oxipng::Interlacing::None);
+            options.interlace = Some(false);
         }
     }
 

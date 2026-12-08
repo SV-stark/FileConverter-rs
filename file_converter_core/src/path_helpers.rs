@@ -1,4 +1,4 @@
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use regex::Regex;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -20,6 +20,19 @@ pub fn is_path_drive_letter_valid(path: &str) -> bool {
 
 pub fn get_path_drive_letter(path: &str) -> Option<String> {
     RE_DRIVE_LETTER.find(path).map(|m| m.as_str().to_string())
+}
+
+/// Prevents Windows from allocating a visible console window when a GUI
+/// process spawns a console child executable (such as `ffmpeg.exe`,
+/// `powershell.exe`, or `typst.exe`).
+pub fn hide_console_window(cmd: &mut std::process::Command) -> &mut std::process::Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
 }
 
 /// Locate an executable by scanning each directory in the `PATH` environment
@@ -173,7 +186,7 @@ const MONTH_NAMES: [&str; 12] = [
 /// using invariant-culture patterns. The previous implementation only rewrote a
 /// handful of two-letter tokens, so `(d:yyyyMMdd-HHmm)` worked but `(d:d MMM)`,
 /// `(d:dddd)` or `(d:'Week' ...)` produced garbage.
-pub fn format_csharp_datetime(now: &Zoned, format: &str) -> String {
+pub fn format_csharp_datetime(now: &ZonedDateTime, format: &str) -> String {
     // Standard (single character) formats, invariant culture.
     let expanded: Option<&str> = match format {
         "d" => Some("MM/dd/yyyy"),
@@ -505,7 +518,7 @@ pub fn generate_file_path_from_template(
 
     // Date formatting (d:format)
     if output_path.contains("(d:") {
-        let now = Zoned::now();
+        let now = ZonedDateTime::now();
         output_path = RE_DATE_FMT
             .replace_all(&output_path, |caps: &regex::Captures| {
                 format_csharp_datetime(&now, &caps["format"])

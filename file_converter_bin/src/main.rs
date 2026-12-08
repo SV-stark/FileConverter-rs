@@ -122,7 +122,7 @@ fn message_box(
     // SAFETY: both buffers are NUL-terminated and outlive the call.
     unsafe {
         MessageBoxW(
-            owner_hwnd(),
+            Some(owner_hwnd()),
             PCWSTR(text.as_ptr()),
             PCWSTR(title.as_ptr()),
             style,
@@ -171,7 +171,7 @@ fn open_path_with_shell(target: &str) {
         // SAFETY: both buffers are NUL-terminated and outlive the call.
         unsafe {
             let _ = ShellExecuteW(
-                owner_hwnd(),
+                Some(owner_hwnd()),
                 PCWSTR(verb.as_ptr()),
                 PCWSTR(target.as_ptr()),
                 PCWSTR::null(),
@@ -304,7 +304,9 @@ fn add_history_records(records: Vec<HistoryRecord>) {
 }
 
 fn history_timestamp() -> String {
-    jiff::Zoned::now().strftime("%Y-%m-%d %H:%M:%S").to_string()
+    jiff::ZonedDateTime::now()
+        .strftime("%Y-%m-%d %H:%M:%S")
+        .to_string()
 }
 
 /// Formats a duration as `m:ss` (or `h:mm:ss`).
@@ -426,7 +428,7 @@ fn open_file_dialog() -> Vec<String> {
         if let Ok(dialog) = dialog_res {
             let _ = dialog.SetOptions(FOS_ALLOWMULTISELECT | FOS_FILEMUSTEXIST);
             let _ = dialog.SetTitle(windows::core::w!("Select Files to Convert"));
-            if dialog.Show(owner_hwnd()).is_ok() {
+            if dialog.Show(Some(owner_hwnd())).is_ok() {
                 if let Ok(results) = dialog.GetResults() {
                     let mut file_paths = Vec::new();
                     if let Ok(count) = results.GetCount() {
@@ -513,7 +515,7 @@ fn preset_file_dialog(save: bool, default_name: &str) -> Option<String> {
             let _ = dialog.SetTitle(w!("Import presets"));
         }
 
-        dialog.Show(owner_hwnd()).ok()?;
+        dialog.Show(Some(owner_hwnd())).ok()?;
         let item = dialog.GetResult().ok()?;
         let name = item.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
         let path = name.to_string().ok();
@@ -533,7 +535,7 @@ fn preset_file_dialog(_save: bool, _default_name: &str) -> Option<String> {
 unsafe extern "system" fn enum_windows_proc(
     hwnd: windows::Win32::Foundation::HWND,
     lparam: windows::Win32::Foundation::LPARAM,
-) -> windows::Win32::Foundation::BOOL {
+) -> windows::core::BOOL {
     use windows::Win32::UI::WindowsAndMessaging::{GetWindowTextW, GetWindowThreadProcessId};
     let mut pid = 0u32;
     // SAFETY: `lparam` carries the `*mut HWND` passed by `find_our_window_hwnd`,
@@ -541,17 +543,17 @@ unsafe extern "system" fn enum_windows_proc(
     unsafe {
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
         if pid != std::process::id() {
-            return windows::Win32::Foundation::BOOL(1);
+            return windows::core::BOOL(1);
         }
         let mut buf = [0u16; 128];
         let len = GetWindowTextW(hwnd, &mut buf).max(0) as usize;
         if String::from_utf16_lossy(&buf[..len]) == SETTINGS_WINDOW_TITLE {
             let target = lparam.0 as *mut windows::Win32::Foundation::HWND;
             *target = hwnd;
-            return windows::Win32::Foundation::BOOL(0);
+            return windows::core::BOOL(0);
         }
     }
-    windows::Win32::Foundation::BOOL(1)
+    windows::core::BOOL(1)
 }
 
 /// The settings window of this process. Matching on the process *and* the
@@ -595,7 +597,7 @@ unsafe extern "system" {
         >,
         uIdSubclass: usize,
         dwRefData: usize,
-    ) -> windows::Win32::Foundation::BOOL;
+    ) -> windows::core::BOOL;
 
     fn DefSubclassProc(
         hwnd: windows::Win32::Foundation::HWND,

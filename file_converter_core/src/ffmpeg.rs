@@ -9,12 +9,12 @@ use std::sync::LazyLock;
 use std::time::Duration;
 
 static DURATION_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"Duration:\s*(?P<h>[0-9]{2}):(?P<m>[0-9]{2}):(?P<s>[0-9]{2})\.(?P<ms>[0-9]{2})")
+    Regex::new(r"Duration:\s*(?P<h>[0-9]{2,}):(?P<m>[0-9]{2}):(?P<s>[0-9]{2})\.(?P<ms>[0-9]{2})")
         .expect("ffmpeg Duration pattern is a valid regex")
 });
 
 static PROGRESS_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"size=\s*(?P<sz>[0-9]+).*time=(?P<h>[0-9]{2}):(?P<m>[0-9]{2}):(?P<s>[0-9]{2})\.(?P<ms>[0-9]{2})")
+    Regex::new(r"time=\s*(?P<h>[0-9]{2,}):(?P<m>[0-9]{2}):(?P<s>[0-9]{2})\.(?P<ms>[0-9]{2})")
         .expect("ffmpeg progress pattern is a valid regex")
 });
 
@@ -58,7 +58,9 @@ pub fn get_ffmpeg_path() -> PathBuf {
 
 static DETECTED_HW_ACCEL: LazyLock<HardwareAccelerationMode> = LazyLock::new(|| {
     let ffmpeg_path = get_ffmpeg_path();
-    if let Ok(output) = Command::new(&ffmpeg_path).arg("-encoders").output() {
+    let mut cmd = Command::new(&ffmpeg_path);
+    path_helpers::hide_console_window(&mut cmd).arg("-encoders");
+    if let Ok(output) = cmd.output() {
         let stdout = String::from_utf8_lossy(&output.stdout);
         if stdout.contains("nvenc") {
             return HardwareAccelerationMode::Cuda;
@@ -1031,10 +1033,9 @@ pub fn ffmpeg_has_encoder(encoder: &str) -> bool {
     }
 
     let path = resolve_ffmpeg_path();
-    let available = match Command::new(&path)
-        .args(["-hide_banner", "-encoders"])
-        .output()
-    {
+    let mut cmd = Command::new(&path);
+    path_helpers::hide_console_window(&mut cmd).args(["-hide_banner", "-encoders"]);
+    let available = match cmd.output() {
         Ok(output) => String::from_utf8_lossy(&output.stdout).lines().any(|line| {
             let mut fields = line.split_whitespace();
             // Format: " V....D libtheora           libtheora ..."
@@ -1093,14 +1094,14 @@ pub fn run_ffmpeg_pass(
         pass.name
     );
 
-    let mut child = Command::new(&ffmpeg_path)
+    let mut cmd = Command::new(&ffmpeg_path);
+    path_helpers::hide_console_window(&mut cmd)
         .args(&pass.arguments)
         .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| {
-            FileConverterError::Ffmpeg(format!("Failed to start FFmpeg process: {:?}", e))
-        })?;
+        .stderr(Stdio::piped());
+    let mut child = cmd.spawn().map_err(|e| {
+        FileConverterError::Ffmpeg(format!("Failed to start FFmpeg process: {:?}", e))
+    })?;
 
     let mut stderr = child.stderr.take().ok_or_else(|| {
         FileConverterError::Ffmpeg("Failed to open stderr pipe of FFmpeg".to_string())
@@ -1162,6 +1163,9 @@ pub fn run_ffmpeg_pass(
                     && let Some(caps) = DURATION_RE.captures(&line)
                 {
                     total_duration = parse_ffmpeg_timestamp(&caps);
+                    if !total_duration.is_zero() {
+                        progress_callback(0.02, &pass.name);
+                    }
                 }
 
                 // Parse time to compute progress percent

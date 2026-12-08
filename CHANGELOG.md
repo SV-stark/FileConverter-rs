@@ -9,6 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-09
+
+### Fixed
+- **Hidden console window for child processes.** Added `CREATE_NO_WINDOW`
+  (`0x0800_0000`) via `path_helpers::hide_console_window` when spawning console
+  child executables (`ffmpeg.exe`, `powershell.exe`, `typst.exe`) from the GUI
+  process, preventing a black `cmd` window from flashing or staying open during
+  context-menu conversions.
+- **Live conversion progress updates.**
+  - Fixed `ffmpeg::PROGRESS_RE` requiring numeric `size=` before `time=...`,
+    which caused FFmpeg outputs with `size=N/A` to stay at `0%` until
+    completion. Added an initial `2%` update once `Duration:` is parsed.
+  - Added stage progress reporting (`15%` starting app, `40%` opening
+    document, `75%` exporting PDF, `95%` closing app) for PowerShell/Office
+    COM conversions (`Word`, `Excel`, `PowerPoint`), scaled to `0%–50%` when
+    followed by image rasterization.
+
+### Dependencies
+- Updated workspace dependencies to latest compatible and semver-major
+  versions (`compact_str` 0.10, `ebook-rs` 0.21, `hayro` / `hayro-interpret`
+  0.10, `jiff` 1.1, `lopdf` 0.48, `oxipng` 10.2, `parking_lot` 0.13,
+  `pulldown-cmark` 0.13, `quick-xml` 0.42, `resvg` / `usvg` 0.51, `sha2` 0.11,
+  `slint` 1.19.1, `strum` 0.28, `windows` / `windows-core` 0.101.0, `winreg`
+  0.56, `zip` 9.9.0, `ureq` 3.6.0, `wgpu` 30.0.2).
+
 ## [0.11.1] - 2026-11-08
 
 ### Explorer right-click menu (quick conversion without opening the app)
