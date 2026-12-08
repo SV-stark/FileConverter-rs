@@ -9,6 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-09
+
+### Added
+- **Expanded `ebook-rs` format support.** Wired `pdb`, `pmlz`, `rb`, `tcr`,
+  `opf`, `adoc`, `asciidoc`, `org`, `rst`, `tex`, and `latex` into
+  `types::EBOOK_DOCUMENT_EXTENSIONS` and `get_file_category`, and added all
+  20 eBook/markup extensions (`epub`, `mobi`, `azw`, `azw3`, `kfx`, `fb2`,
+  `cbz`, `kepub`, `lit`, `pdb`, `pmlz`, `rb`, `tcr`, `opf`, `adoc`,
+  `asciidoc`, `org`, `rst`, `tex`, `latex`) to the eBook presets in
+  `Settings.default.xml`.
+- **Total GitHub downloads badge** added to `README.md`.
+- **Unit tests** for FFmpeg progress parsing (`size=N/A`, 2+ hour durations)
+  and Office `PROGRESS:` stage parsing.
+
+### Changed
+- **Cleaner error API.** Marked `FileConverterError` as `#[non_exhaustive]` and
+  unified `quick_xml::DeError` / `quick_xml::SeError` under
+  `FileConverterError::Xml(String)`.
+- **MSVC C11 build config.** Added `.cargo/config.toml` with `/std:c11` for
+  Windows MSVC targets so `libdeflate-sys` 1.27.0 compiles out of the box with
+  MSVC `v145` (`14.52+`), and updated `libdeflater` / `libdeflate-sys` to
+  `1.27.0`.
+- Deduplicated `usvg` SVG parsing into `image::parse_svg_data`.
+
 ## [0.11.2] - 2026-12-09
 
 ### Fixed

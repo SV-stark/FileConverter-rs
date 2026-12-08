@@ -1,0 +1,4 @@
+[env]
+# libdeflate-sys 1.27.0 uses <stdatomic.h> without passing /std:c11 on MSVC.
+CFLAGS_x86_64_pc_windows_msvc = "/std:c11"
+CFLAGS_aarch64_pc_windows_msvc = "/std:c11"

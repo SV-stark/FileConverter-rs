@@ -681,6 +681,25 @@
         <InputTypes>md</InputTypes>
         <InputTypes>markdown</InputTypes>
         <InputTypes>epub</InputTypes>
+        <InputTypes>mobi</InputTypes>
+        <InputTypes>azw</InputTypes>
+        <InputTypes>azw3</InputTypes>
+        <InputTypes>kfx</InputTypes>
+        <InputTypes>fb2</InputTypes>
+        <InputTypes>cbz</InputTypes>
+        <InputTypes>kepub</InputTypes>
+        <InputTypes>lit</InputTypes>
+        <InputTypes>pdb</InputTypes>
+        <InputTypes>pmlz</InputTypes>
+        <InputTypes>rb</InputTypes>
+        <InputTypes>tcr</InputTypes>
+        <InputTypes>opf</InputTypes>
+        <InputTypes>adoc</InputTypes>
+        <InputTypes>asciidoc</InputTypes>
+        <InputTypes>org</InputTypes>
+        <InputTypes>rst</InputTypes>
+        <InputTypes>tex</InputTypes>
+        <InputTypes>latex</InputTypes>
         <InputTypes>typ</InputTypes>
         <InputPostConversionAction>None</InputPostConversionAction>
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
@@ -2101,6 +2120,25 @@
         <InputTypes>md</InputTypes>
         <InputTypes>markdown</InputTypes>
         <InputTypes>epub</InputTypes>
+        <InputTypes>mobi</InputTypes>
+        <InputTypes>azw</InputTypes>
+        <InputTypes>azw3</InputTypes>
+        <InputTypes>kfx</InputTypes>
+        <InputTypes>fb2</InputTypes>
+        <InputTypes>cbz</InputTypes>
+        <InputTypes>kepub</InputTypes>
+        <InputTypes>lit</InputTypes>
+        <InputTypes>pdb</InputTypes>
+        <InputTypes>pmlz</InputTypes>
+        <InputTypes>rb</InputTypes>
+        <InputTypes>tcr</InputTypes>
+        <InputTypes>opf</InputTypes>
+        <InputTypes>adoc</InputTypes>
+        <InputTypes>asciidoc</InputTypes>
+        <InputTypes>org</InputTypes>
+        <InputTypes>rst</InputTypes>
+        <InputTypes>tex</InputTypes>
+        <InputTypes>latex</InputTypes>
         <InputTypes>typ</InputTypes>
         <InputTypes>txt</InputTypes>
         <InputTypes>text</InputTypes>
@@ -2114,6 +2152,25 @@
     </ConversionPreset>
     <ConversionPreset Name="To Text (from EPUB/Markdown)" OutputType="Txt" IsDefaultSettings="true">
         <InputTypes>epub</InputTypes>
+        <InputTypes>mobi</InputTypes>
+        <InputTypes>azw</InputTypes>
+        <InputTypes>azw3</InputTypes>
+        <InputTypes>kfx</InputTypes>
+        <InputTypes>fb2</InputTypes>
+        <InputTypes>cbz</InputTypes>
+        <InputTypes>kepub</InputTypes>
+        <InputTypes>lit</InputTypes>
+        <InputTypes>pdb</InputTypes>
+        <InputTypes>pmlz</InputTypes>
+        <InputTypes>rb</InputTypes>
+        <InputTypes>tcr</InputTypes>
+        <InputTypes>opf</InputTypes>
+        <InputTypes>adoc</InputTypes>
+        <InputTypes>asciidoc</InputTypes>
+        <InputTypes>org</InputTypes>
+        <InputTypes>rst</InputTypes>
+        <InputTypes>tex</InputTypes>
+        <InputTypes>latex</InputTypes>
         <InputTypes>md</InputTypes>
         <InputTypes>markdown</InputTypes>
         <InputTypes>typ</InputTypes>
@@ -2125,6 +2182,25 @@
     </ConversionPreset>
     <ConversionPreset Name="To Html (from EPUB/Markdown/Text)" OutputType="Html" IsDefaultSettings="true">
         <InputTypes>epub</InputTypes>
+        <InputTypes>mobi</InputTypes>
+        <InputTypes>azw</InputTypes>
+        <InputTypes>azw3</InputTypes>
+        <InputTypes>kfx</InputTypes>
+        <InputTypes>fb2</InputTypes>
+        <InputTypes>cbz</InputTypes>
+        <InputTypes>kepub</InputTypes>
+        <InputTypes>lit</InputTypes>
+        <InputTypes>pdb</InputTypes>
+        <InputTypes>pmlz</InputTypes>
+        <InputTypes>rb</InputTypes>
+        <InputTypes>tcr</InputTypes>
+        <InputTypes>opf</InputTypes>
+        <InputTypes>adoc</InputTypes>
+        <InputTypes>asciidoc</InputTypes>
+        <InputTypes>org</InputTypes>
+        <InputTypes>rst</InputTypes>
+        <InputTypes>tex</InputTypes>
+        <InputTypes>latex</InputTypes>
         <InputTypes>md</InputTypes>
         <InputTypes>markdown</InputTypes>
         <InputTypes>typ</InputTypes>
@@ -2137,6 +2213,25 @@
     </ConversionPreset>
     <ConversionPreset Name="To Png (from Text/Markdown/EPUB)" OutputType="Png" IsDefaultSettings="true">
         <InputTypes>epub</InputTypes>
+        <InputTypes>mobi</InputTypes>
+        <InputTypes>azw</InputTypes>
+        <InputTypes>azw3</InputTypes>
+        <InputTypes>kfx</InputTypes>
+        <InputTypes>fb2</InputTypes>
+        <InputTypes>cbz</InputTypes>
+        <InputTypes>kepub</InputTypes>
+        <InputTypes>lit</InputTypes>
+        <InputTypes>pdb</InputTypes>
+        <InputTypes>pmlz</InputTypes>
+        <InputTypes>rb</InputTypes>
+        <InputTypes>tcr</InputTypes>
+        <InputTypes>opf</InputTypes>
+        <InputTypes>adoc</InputTypes>
+        <InputTypes>asciidoc</InputTypes>
+        <InputTypes>org</InputTypes>
+        <InputTypes>rst</InputTypes>
+        <InputTypes>tex</InputTypes>
+        <InputTypes>latex</InputTypes>
         <InputTypes>md</InputTypes>
         <InputTypes>markdown</InputTypes>
         <InputTypes>typ</InputTypes>
@@ -2152,6 +2247,25 @@
     </ConversionPreset>
     <ConversionPreset Name="To Jpg (from Text/Markdown/EPUB)" OutputType="Jpg" IsDefaultSettings="true">
         <InputTypes>epub</InputTypes>
+        <InputTypes>mobi</InputTypes>
+        <InputTypes>azw</InputTypes>
+        <InputTypes>azw3</InputTypes>
+        <InputTypes>kfx</InputTypes>
+        <InputTypes>fb2</InputTypes>
+        <InputTypes>cbz</InputTypes>
+        <InputTypes>kepub</InputTypes>
+        <InputTypes>lit</InputTypes>
+        <InputTypes>pdb</InputTypes>
+        <InputTypes>pmlz</InputTypes>
+        <InputTypes>rb</InputTypes>
+        <InputTypes>tcr</InputTypes>
+        <InputTypes>opf</InputTypes>
+        <InputTypes>adoc</InputTypes>
+        <InputTypes>asciidoc</InputTypes>
+        <InputTypes>org</InputTypes>
+        <InputTypes>rst</InputTypes>
+        <InputTypes>tex</InputTypes>
+        <InputTypes>latex</InputTypes>
         <InputTypes>md</InputTypes>
         <InputTypes>markdown</InputTypes>
         <InputTypes>typ</InputTypes>

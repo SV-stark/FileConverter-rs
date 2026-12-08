@@ -526,6 +526,15 @@ fn test_output_type_classification() {
     ));
     assert!(file_converter_core::types::is_ebook_extension("epub"));
     assert!(file_converter_core::types::is_ebook_extension("cbz"));
+    for ext in [
+        "mobi", "azw", "azw3", "kfx", "fb2", "kepub", "lit", "pdb", "pmlz", "rb", "tcr", "opf",
+        "adoc", "asciidoc", "org", "rst", "tex", "latex",
+    ] {
+        assert!(
+            file_converter_core::types::is_ebook_extension(ext),
+            "expected {ext} to be recognized as an ebook extension"
+        );
+    }
 }
 
 #[test]

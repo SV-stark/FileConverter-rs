@@ -972,7 +972,7 @@ impl IContextMenu_Impl for FileConverterShellExt_Impl {
         }
 
         // MAKE_HRESULT(SEVERITY_SUCCESS, 0, largest id offset + 1).
-        HRESULT(needed_count as i32)
+        HRESULT(i32::try_from(needed_count).unwrap_or(0))
     }
 
     fn InvokeCommand(&self, pici: *const CMINVOKECOMMANDINFO) -> Result<()> {

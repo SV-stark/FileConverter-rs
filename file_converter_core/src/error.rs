@@ -1,15 +1,13 @@
 use thiserror::Error;
 
+#[non_exhaustive]
 #[derive(Error, Debug)]
 pub enum FileConverterError {
     #[error("i/o error: {0}")]
     Io(#[from] std::io::Error),
 
-    #[error("xml parsing error: {0}")]
-    Xml(#[from] quick_xml::DeError),
-
-    #[error("xml serialization error: {0}")]
-    XmlSe(#[from] quick_xml::SeError),
+    #[error("xml error: {0}")]
+    Xml(String),
 
     #[error("ffmpeg error: {0}")]
     Ffmpeg(String),
@@ -28,6 +26,18 @@ pub enum FileConverterError {
 
     #[error("process timeout: {0}")]
     Timeout(String),
+}
+
+impl From<quick_xml::DeError> for FileConverterError {
+    fn from(err: quick_xml::DeError) -> Self {
+        Self::Xml(err.to_string())
+    }
+}
+
+impl From<quick_xml::SeError> for FileConverterError {
+    fn from(err: quick_xml::SeError) -> Self {
+        Self::Xml(err.to_string())
+    }
 }
 
 pub type Result<T> = std::result::Result<T, FileConverterError>;

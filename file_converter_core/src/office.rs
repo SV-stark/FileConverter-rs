@@ -177,11 +177,8 @@ fn execute_powershell_with_timeout(
         if let Some(pipe) = stdout_pipe {
             let reader = BufReader::new(pipe);
             for line in reader.lines().map_while(|l| l.ok()) {
-                if let Some(rest) = line.strip_prefix("PROGRESS:")
-                    && let Some((pct_str, msg)) = rest.split_once(':')
-                    && let Ok(pct) = pct_str.parse::<f32>()
-                {
-                    let _ = prog_tx.send((pct.clamp(0.0, 1.0), msg.to_string()));
+                if let Some((pct, msg)) = parse_office_progress_line(&line) {
+                    let _ = prog_tx.send((pct, msg.to_string()));
                 }
             }
         }
@@ -212,21 +209,18 @@ fn execute_powershell_with_timeout(
                 let stderr_str = stderr_handle.join().unwrap_or_default();
                 if status.success() {
                     return Ok(());
-                } else {
-                    return Err(FileConverterError::Office(format!(
-                        "Office conversion script failed (exit code {:?}): {}",
-                        status.code(),
-                        stderr_str
-                    )));
                 }
+                return Err(FileConverterError::Office(format!(
+                    "Office conversion script failed (exit code {:?}): {stderr_str}",
+                    status.code(),
+                )));
             }
             Ok(None) => {
                 if start.elapsed() > max_dur {
                     let _ = child.kill();
                     let _ = child.wait();
                     return Err(FileConverterError::Timeout(format!(
-                        "Office conversion timed out after {}s",
-                        timeout_secs
+                        "Office conversion timed out after {timeout_secs}s",
                     )));
                 }
                 std::thread::sleep(std::time::Duration::from_millis(200));
@@ -235,8 +229,7 @@ fn execute_powershell_with_timeout(
                 let _ = child.kill();
                 let _ = child.wait();
                 return Err(FileConverterError::Office(format!(
-                    "Failed waiting for PowerShell process: {:?}",
-                    e
+                    "Failed waiting for PowerShell process: {e:?}",
                 )));
             }
         }
@@ -441,4 +434,30 @@ pub fn run_office_conversion(
     }
 
     Ok(())
+}
+
+fn parse_office_progress_line(line: &str) -> Option<(f32, &str)> {
+    let rest = line.strip_prefix("PROGRESS:")?;
+    let (pct_str, msg) = rest.split_once(':')?;
+    let pct = pct_str.parse::<f32>().ok()?;
+    Some((pct.clamp(0.0, 1.0), msg))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_office_progress_lines() {
+        assert_eq!(
+            parse_office_progress_line("PROGRESS:0.40:Opening document"),
+            Some((0.40, "Opening document"))
+        );
+        assert_eq!(
+            parse_office_progress_line("PROGRESS:1.5:Clamped"),
+            Some((1.0, "Clamped"))
+        );
+        assert_eq!(parse_office_progress_line("PROGRESS:bad:msg"), None);
+        assert_eq!(parse_office_progress_line("something else"), None);
+    }
 }

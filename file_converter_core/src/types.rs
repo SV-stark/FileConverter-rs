@@ -496,9 +496,10 @@ pub fn get_extension_category(ext: &str) -> FileCategory {
         | "tiff" | "svg" | "xcf" | "webp" => FileCategory::Image,
         "gif" => FileCategory::AnimatedImage,
         "pdf" | "doc" | "docx" | "ppt" | "pptx" | "odp" | "ods" | "odt" | "xls" | "xlsx"
-        | "epub" | "mobi" | "azw" | "azw3" | "kfx" | "fb2" | "cbz" | "kepub" | "lit" | "rtf"
-        | "md" | "markdown" | "typ" | "txt" | "text" | "log" | "csv" | "json" | "xml" | "html"
-        | "htm" | "xhtml" => FileCategory::Document,
+        | "epub" | "mobi" | "azw" | "azw3" | "kfx" | "fb2" | "cbz" | "kepub" | "lit" | "pdb"
+        | "pmlz" | "rb" | "tcr" | "opf" | "adoc" | "asciidoc" | "org" | "rst" | "tex" | "latex"
+        | "rtf" | "md" | "markdown" | "typ" | "txt" | "text" | "log" | "csv" | "json" | "xml"
+        | "html" | "htm" | "xhtml" => FileCategory::Document,
         _ => FileCategory::Misc,
     }
 }
@@ -524,9 +525,10 @@ pub const TEXT_DOCUMENT_EXTENSIONS: &[&str] = &[
     "txt", "text", "log", "csv", "json", "xml", "xhtml", "htm", "html", "rtf",
 ];
 
-/// Extensions handled by the ebook engine.
+/// Extensions handled by the ebook engine (`ebook-rs`).
 pub const EBOOK_DOCUMENT_EXTENSIONS: &[&str] = &[
-    "epub", "mobi", "azw", "azw3", "kfx", "fb2", "cbz", "kepub", "lit",
+    "epub", "mobi", "azw", "azw3", "kfx", "fb2", "cbz", "kepub", "lit", "pdb", "pmlz", "rb", "tcr",
+    "opf", "adoc", "asciidoc", "org", "rst", "tex", "latex",
 ];
 
 pub fn is_text_document_extension(ext: &str) -> bool {

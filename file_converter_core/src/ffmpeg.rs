@@ -1169,13 +1169,8 @@ pub fn run_ffmpeg_pass(
                 }
 
                 // Parse time to compute progress percent
-                if !total_duration.is_zero()
-                    && let Some(caps) = PROGRESS_RE.captures(&line)
-                {
-                    let current_time = parse_ffmpeg_timestamp(&caps);
-                    let percent =
-                        (current_time.as_secs_f64() / total_duration.as_secs_f64()) as f32;
-                    progress_callback(percent.clamp(0.0, 1.0), &pass.name);
+                if let Some(percent) = parse_ffmpeg_progress_line(&line, total_duration) {
+                    progress_callback(percent, &pass.name);
                 } else if !line.starts_with("size=") && !line.starts_with("frame=") {
                     let trimmed = line.trim();
                     if !trimmed.is_empty() && is_probable_ffmpeg_error(trimmed) {
@@ -1265,4 +1260,42 @@ fn finish_pass(
             .unwrap_or_else(|| "terminated".to_string()),
         error_msg
     )))
+}
+
+fn parse_ffmpeg_progress_line(line: &str, total_duration: Duration) -> Option<f32> {
+    if total_duration.is_zero() {
+        return None;
+    }
+    let caps = PROGRESS_RE.captures(line)?;
+    let current_time = parse_ffmpeg_timestamp(&caps);
+    let percent = (current_time.as_secs_f64() / total_duration.as_secs_f64()) as f32;
+    Some(percent.clamp(0.0, 1.0))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_ffmpeg_progress_with_na_size_and_long_hours() {
+        let total = Duration::from_secs(100 * 3600);
+        assert!(DURATION_RE.is_match("  Duration: 100:00:00.00, start: 0.000000"));
+        let p =
+            parse_ffmpeg_progress_line("size=N/A time=50:00:00.00 bitrate=N/A speed= 4.2x", total)
+                .expect("progress line with size=N/A should parse");
+        assert!((p - 0.5).abs() < 1e-4, "expected ~0.5, got {p}");
+
+        let p2 = parse_ffmpeg_progress_line(
+            "frame= 120 fps=60 q=28.0 size= 256KiB time=25:00:00.00 bitrate=524kbits/s",
+            total,
+        )
+        .expect("standard progress line should parse");
+        assert!((p2 - 0.25).abs() < 1e-4, "expected ~0.25, got {p2}");
+
+        assert_eq!(parse_ffmpeg_progress_line("frame=120", total), None);
+        assert_eq!(
+            parse_ffmpeg_progress_line("time=00:00:01.00", Duration::ZERO),
+            None
+        );
+    }
 }

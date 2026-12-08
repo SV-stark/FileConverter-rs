@@ -7,6 +7,7 @@
   **A modern, blazing-fast 64-bit Rust rewrite of the popular Windows Explorer utility [FileConverter](https://github.com/Tichau/FileConverter).**
 
   [![Release](https://img.shields.io/github/v/release/SV-stark/FileConverter-rs?color=blue&style=for-the-badge&logo=github)](https://github.com/SV-stark/FileConverter-rs/releases)
+  [![Downloads](https://img.shields.io/github/downloads/SV-stark/FileConverter-rs/total?color=orange&style=for-the-badge&logo=github)](https://github.com/SV-stark/FileConverter-rs/releases)
   [![License: GPL v3](https://img.shields.io/badge/License-GPL_v3-blue.svg?style=for-the-badge&logo=gnu)](LICENSE)
   [![Platform](https://img.shields.io/badge/Platform-Windows_10_%2F_11_x64-brightgreen.svg?style=for-the-badge&logo=windows)](https://github.com/SV-stark/FileConverter-rs)
   [![Build Status](https://img.shields.io/github/actions/workflow/status/SV-stark/FileConverter-rs/release.yml?style=for-the-badge&logo=githubactions)](https://github.com/SV-stark/FileConverter-rs/actions)
@@ -40,11 +41,11 @@ This project modernizes and accelerates the core conversion pipelines, Windows E
 | **Settings Dashboard** | WPF Settings Window (`SettingsWindow.xaml`) | **Native Desktop GUI Window** (`Slint UI` Fluent Design) |
 | **Conversion Progress** | WPF Progress Window (`ProgressDialog.xaml`) | **Native Desktop Progress Window** with per-job live progress, cancel controls, dropzone actions & dynamic status indicators |
 | **Image Conversion & PNG Compression** | External ImageMagick CLI binaries | **Pure-Rust Engine** (`image.rs`) using SIMD `fast_image_resize`, `jxl-oxide` (JPEG XL), `oxipng` multi-level lossless PNG compression, and native multi-resolution ICO / GIF writers |
-| **Direct Vector PDF Generation** | ImageMagick / HTML rasterization | **Pure-Rust** `pdf-writer` creating vector-accurate, multi-page PDF documents directly from eBooks (EPUB, MOBI, AZW), Markdown, Typst, plain text, HTML, and images |
+| **Direct Vector PDF Generation** | ImageMagick / HTML rasterization | **Pure-Rust** `pdf-writer` creating vector-accurate, multi-page PDF documents directly from eBooks (EPUB, MOBI, AZW/AZW3, KFX, FB2, CBZ, KEPUB, LIT, PDB, PMLZ, RB, TCR, OPF), AsciiDoc, Org, reStructuredText, LaTeX, Markdown, Typst, plain text, HTML, and images |
 | **Parallel Scheduling & PDF Optimization** | Serial / ThreadPool | **Rayon Work-Stealing Pool** for concurrent job conversion and parallel embedded image stream recompression (`pdf_compress.rs`) |
 | **HEIC/HEIF Support** | ImageMagick / libheif binaries | **Pure-Rust** `heic` decoder operating on an owned byte buffer |
 | **PDF Page Rasterization** | Ghostscript / ImageMagick | **Pure-Rust** `hayro` engine rendering pages in parallel with `rayon` across all CPU cores |
-| **Document & E-Book Conversion** | Pandoc / Calibre / Office | **Pure-Rust Engine** (`ebook-rs`, `pulldown-cmark`, `typst`, `resvg`) converting EPUB, MOBI, AZW, Markdown, Typst, plain text and HTML to PDF, HTML, Text and raster images |
+| **Document & E-Book Conversion** | Pandoc / Calibre / Office | **Pure-Rust Engine** (`ebook-rs`, `pulldown-cmark`, `typst`, `resvg`) converting EPUB, MOBI, AZW/AZW3, KFX, FB2, CBZ, KEPUB, LIT, PDB, PMLZ, RB, TCR, OPF, AsciiDoc, Org, reStructuredText, LaTeX, Markdown, Typst, plain text and HTML to PDF, HTML, Text and raster images |
 | **Audio/Video Conversion** | FFMpeg CLI execution | Optimized FFMpeg CLI wrapper with **GPU Auto-Detection** (CUDA / AMF / QSV), chunked stderr streaming, **EBU R128 Audio Normalization** (`loudnorm`), & JPEG XL encoding |
 | **Office Conversion** | Word / Excel / PowerPoint COM Interop | Background PowerShell COM automation with asynchronous stderr draining and 5-minute timeout protection |
 

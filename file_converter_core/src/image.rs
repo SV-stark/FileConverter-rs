@@ -26,6 +26,13 @@ fn usvg_resolvers() -> resvg::usvg::Resolvers<'static> {
     }
 }
 
+fn parse_svg_data(data: &[u8]) -> Result<resvg::usvg::Tree> {
+    let opt = resvg::usvg::Options::default();
+    let resolvers = usvg_resolvers();
+    resvg::usvg::Tree::from_data(data, &opt, &resolvers)
+        .map_err(|e| FileConverterError::Image(format!("Failed to parse SVG: {e:?}")))
+}
+
 use hayro::hayro_syntax::Pdf;
 use hayro::{PixmapSettings, RenderCache, RenderSettings, render};
 use hayro_interpret::InterpreterSettings;
@@ -84,10 +91,7 @@ pub fn get_image_dimensions(input_path: &str) -> Result<(u32, u32)> {
     let data = read_file_bytes(input_path, "image")?;
 
     if ext == "svg" {
-        let opt = resvg::usvg::Options::default();
-        let resolvers = usvg_resolvers();
-        let tree = resvg::usvg::Tree::from_data(&data, &opt, &resolvers)
-            .map_err(|e| FileConverterError::Image(format!("Failed to parse SVG: {:?}", e)))?;
+        let tree = parse_svg_data(&data)?;
         let size = tree.size().to_int_size();
         return Ok((size.width().max(1), size.height().max(1)));
     }
@@ -227,11 +231,7 @@ fn floor_power_of_two(value: u32) -> u32 {
 
 /// Rasterizes SVG markup at the requested pixel size.
 pub fn rasterize_svg(svg: &str, width: u32, height: u32) -> Result<DynamicImage> {
-    let opt = resvg::usvg::Options::default();
-    let resolvers = usvg_resolvers();
-    let tree = resvg::usvg::Tree::from_str(svg, &opt, &resolvers).map_err(|e| {
-        FileConverterError::Image(format!("Failed to parse generated SVG: {:?}", e))
-    })?;
+    let tree = parse_svg_data(svg.as_bytes())?;
 
     let target_w = width.max(1);
     let target_h = height.max(1);
@@ -258,10 +258,7 @@ fn decode_image_bytes(ext: &str, data: &[u8], preset: &ConversionPreset) -> Resu
     match ext {
         "svg" => {
             let scale_factor = parsed_scale(preset);
-            let opt = resvg::usvg::Options::default();
-            let resolvers = usvg_resolvers();
-            let tree = resvg::usvg::Tree::from_data(data, &opt, &resolvers)
-                .map_err(|e| FileConverterError::Image(format!("Failed to parse SVG: {:?}", e)))?;
+            let tree = parse_svg_data(data)?;
 
             let size = tree.size().to_int_size();
             let orig_w = size.width().max(1);
