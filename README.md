@@ -87,12 +87,17 @@ This project modernizes and accelerates the core conversion pipelines, Windows E
 FileConverter includes a unified command-line interface (`file_converter_bin`) powered by `clap` supporting standard options and Windows slash-flags:
 
 ```bash
-# List all configured conversion presets
+# List all configured conversion presets (optionally filtered or as JSON)
 file_converter_bin list-presets
+file_converter_bin list-presets --for png --json
 
 # Convert files via a preset (CLI / Headless)
 file_converter_bin convert -p "To Mp3" song1.flac song2.wav
-file_converter_bin convert -p "To Png" --headless ./photos/*.bmp
+file_converter_bin convert -p "To Png" --headless -o ./out ./photos/*.bmp
+file_converter_bin convert -p "To Png" --dry-run --json ./photos/*.bmp
+
+# Override concurrency, hardware acceleration, clipboard, and logging
+file_converter_bin convert -p "To Mp4" --headless -j 4 --hw-accel auto --no-clipboard -q clip.mov
 
 # Convert files with Windows Explorer syntax
 file_converter_bin /preset "To Png" file1.jpg file2.jpg

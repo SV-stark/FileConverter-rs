@@ -9,6 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-11
+
+### Added
+- **Expanded CLI conversion & discovery options** (`file_converter_bin`):
+  - Added `-o, --output-dir <DIR>`, `-j, --jobs <N>`, `--hw-accel <auto|off|cuda|amf|qsv>`,
+    `--dry-run`, `--no-clipboard`, `--json`, `-q, --quiet`, and `-v, --verbose`
+    to both `convert` and top-level `--preset` invocations.
+  - Added `--headless` to top-level `--preset` and `--input-files` to `convert`
+    for full flag parity.
+  - Added `list-presets --for <EXT_OR_FILE>` to filter applicable presets and
+    `list-presets --json` for machine-readable output.
+  - Added Windows wildcard expansion (`*` / `?`) for CLI input paths and
+    additional Windows slash/single-dash argument normalizations.
+  - Added unit tests covering CLI argument parsing, normalization, wildcard
+    expansion, `--output-dir` template rewriting, and `--for` filtering.
+
+### Fixed
+- **CLI exit codes & logging hygiene:** Invalid arguments and missing inputs now
+  exit with code `2`, and failed `list-presets`, `register`/`unregister`, or
+  headless conversion runs exit with code `1` instead of `0`. Logs are routed
+  to `stderr` at `WARN` level by default so `--json` and headless `stdout`
+  remain clean.
+
 ## [0.12.0] - 2026-12-09
 
 ### Added
