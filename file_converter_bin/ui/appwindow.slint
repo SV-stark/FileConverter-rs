@@ -8,9 +8,9 @@
 // Fluent std-widgets. Nothing below contains a raw hex value.
 // ---------------------------------------------------------------------------
 
-import { LineEdit, ScrollView, ProgressIndicator, ListView, SpinBox, ComboBox, Switch, Palette } from "std-widgets.slint";
+import { LineEdit, ScrollView, ListView, SpinBox, ComboBox, Switch, Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { ButtonKind, UiBadge, UiButton, UiCard, UiChip, UiDivider, UiFieldLabel, UiIconButton, UiNotice, UiSection, UiSettingRow } from "components.slint";
+import { ButtonKind, UiBadge, UiButton, UiCard, UiChip, UiDivider, UiDividerV, UiFieldLabel, UiIconButton, UiNotice, UiProgressBar, UiSection, UiSectionHeader, UiSettingRow } from "components.slint";
 import { Icon, IconFolder, IconInfo, IconSearch, IconZap } from "icons.slint";
 
 export struct PresetData {
@@ -69,6 +69,7 @@ export struct PresetSettingData {
 // Rows and small local composites
 // ---------------------------------------------------------------------------
 
+// Segmented tab inside the top bar track (PdfCraft / ZapFast style).
 component NavTab inherits Rectangle {
     in property <bool> dark: false;
     in property <bool> selected: false;
@@ -76,30 +77,35 @@ component NavTab inherits Rectangle {
     in property <image> icon;
     callback clicked();
 
-    height: 32px;
-    border-radius: Theme.r-sm;
-    background: root.selected ? Theme.accentSoft(root.dark) : transparent;
+    height: 28px;
+    border-radius: Theme.r-xs;
+    background: root.selected ? Theme.surface(root.dark) : transparent;
+    border-width: root.selected ? 1px : 0px;
+    border-color: Theme.border(root.dark);
+    drop-shadow-color: root.selected ? Theme.shadow(root.dark) : transparent;
+    drop-shadow-blur: 6px;
+    drop-shadow-offset-y: 1px;
     animate background { duration: Theme.fast; easing: ease-out; }
 
     HorizontalLayout {
         alignment: center;
         padding-left: Theme.s-3;
         padding-right: Theme.s-3;
-        spacing: Theme.s-2;
+        spacing: 6px;
 
         VerticalLayout {
             alignment: center;
             Icon {
                 source: root.icon;
-                size: 14px;
+                size: 13px;
                 tint: root.selected ? Theme.accent(root.dark) : Theme.textMute(root.dark);
             }
         }
 
         lbl := Text {
-            font-size: Theme.t-md;
+            font-size: Theme.t-base;
             font-weight: root.selected ? Theme.w-semibold : Theme.w-medium;
-            color: root.selected ? Theme.accent(root.dark) : Theme.textDim(root.dark);
+            color: root.selected ? Theme.text(root.dark) : Theme.textDim(root.dark);
             vertical-alignment: center;
         }
     }
@@ -120,13 +126,10 @@ component PresetRow inherits Rectangle {
     in property <PresetData> data;
     callback clicked();
 
-    height: 54px;
+    height: 46px;
     border-radius: Theme.r-sm;
     background: root.selected ? Theme.accentSoft(root.dark) : transparent;
-    border-width: 1px;
-    border-color: root.selected ? Theme.accent(root.dark) : transparent;
     animate background { duration: Theme.fast; easing: ease-out; }
-    animate border-color { duration: Theme.fast; easing: ease-out; }
 
     HorizontalLayout {
         padding-left: Theme.s-2;
@@ -139,7 +142,7 @@ component PresetRow inherits Rectangle {
             horizontal-stretch: 0;
             Rectangle {
                 width: 3px;
-                height: 30px;
+                height: 24px;
                 border-radius: 2px;
                 background: Theme.category(root.data.category, root.dark);
             }
@@ -147,25 +150,23 @@ component PresetRow inherits Rectangle {
 
         VerticalLayout {
             alignment: center;
-            spacing: 2px;
+            spacing: 1px;
             horizontal-stretch: 1;
 
             Text {
                 text: root.data.short_name;
                 font-size: Theme.t-md;
-                font-weight: Theme.w-semibold;
+                font-weight: root.selected ? Theme.w-semibold : Theme.w-medium;
                 color: Theme.text(root.dark);
                 overflow: elide;
             }
             Text {
-                text: (root.data.folder != "" ? root.data.folder + "  ›  " : "")
+                text: (root.data.folder != "" ? root.data.folder + " › " : "")
                     + (root.data.input_types != "" ? root.data.input_types : "any file");
                 font-size: Theme.t-sm;
                 color: Theme.textMute(root.dark);
                 overflow: elide;
-                // Caps the minimum width so the elide can take effect instead
-                // of inflating the sidebar.
-                max-width: 190px;
+                max-width: 175px;
             }
         }
 
@@ -175,7 +176,7 @@ component PresetRow inherits Rectangle {
             UiBadge {
                 text: root.data.output_ext;
                 fg: Theme.category(root.data.category, root.dark);
-                bg: Theme.surface3(root.dark);
+                bg: Theme.categorySoft(root.data.category, root.dark);
             }
         }
     }
@@ -186,7 +187,7 @@ component PresetRow inherits Rectangle {
     }
 
     states [
-        hover when ta.has-hover && !root.selected : { background: Theme.surface3(root.dark); }
+        hover when ta.has-hover && !root.selected : { background: Theme.surface2(root.dark); }
     ]
 }
 
@@ -196,9 +197,9 @@ component HistoryRow inherits Rectangle {
     callback open(string);
     callback reveal(string);
 
-    height: 60px;
+    height: 58px;
     border-radius: Theme.r-sm;
-    background: Theme.surface2(root.dark);
+    background: Theme.panel(root.dark);
     border-width: 1px;
     border-color: Theme.border(root.dark);
 
@@ -268,9 +269,9 @@ component JobRow inherits Rectangle {
     callback cancel(int);
     callback reveal(int);
 
-    height: 80px;
+    height: 76px;
     border-radius: Theme.r-sm;
-    background: Theme.surface2(root.dark);
+    background: Theme.surface(root.dark);
     border-width: 1px;
     border-color: root.data.is_failed ? Theme.dangerSoft(root.dark) : Theme.border(root.dark);
 
@@ -279,7 +280,7 @@ component JobRow inherits Rectangle {
         padding-right: Theme.s-4;
         padding-top: Theme.s-2;
         padding-bottom: Theme.s-2;
-        spacing: Theme.s-1;
+        spacing: 5px;
 
         HorizontalLayout {
             alignment: space-between;
@@ -291,6 +292,7 @@ component JobRow inherits Rectangle {
                 font-weight: Theme.w-medium;
                 color: Theme.text(root.dark);
                 overflow: elide;
+                vertical-alignment: center;
             }
 
             UiBadge {
@@ -313,19 +315,27 @@ component JobRow inherits Rectangle {
         }
 
         HorizontalLayout {
-            spacing: Theme.s-2;
+            spacing: Theme.s-3;
             alignment: space-between;
 
-            ProgressIndicator {
-                progress: root.data.progress;
+            VerticalLayout {
+                alignment: center;
                 horizontal-stretch: 1;
+                UiProgressBar {
+                    dark: root.dark;
+                    progress: root.data.progress;
+                    h: 5px;
+                    fill: root.data.is_done ? Theme.success(root.dark)
+                        : root.data.is_failed ? Theme.danger(root.dark)
+                        : Theme.accent(root.dark);
+                }
             }
 
             if !root.data.is_done && !root.data.is_failed : UiButton {
                 text: "Cancel";
                 kind: ButtonKind.Ghost;
                 dark: root.dark;
-                h: 24px;
+                h: 22px;
                 pad-x: Theme.s-2;
                 has-icon: true;
                 icon: @image-url("icons/x.svg");
@@ -336,7 +346,7 @@ component JobRow inherits Rectangle {
                 text: "Show";
                 kind: ButtonKind.Ghost;
                 dark: root.dark;
-                h: 24px;
+                h: 22px;
                 pad-x: Theme.s-2;
                 has-icon: true;
                 icon: @image-url("icons/folder-open.svg");
@@ -360,9 +370,6 @@ export component SettingsWindow inherits Window {
     min-height: 600px;
     default-font-family: "Segoe UI Variable Text";
     default-font-size: Theme.t-md;
-    // The Fluent widgets (text boxes, drop-downs, switches) follow Windows'
-    // theme unless told otherwise; with the app in light mode on a dark
-    // Windows they drew white text on white boxes. Keep them in step.
     init => { Palette.color-scheme = root.dark_mode ? ColorScheme.dark : ColorScheme.light; }
     changed dark_mode => { Palette.color-scheme = root.dark_mode ? ColorScheme.dark : ColorScheme.light; }
     background: Theme.bg(root.dark_mode);
@@ -375,9 +382,7 @@ export component SettingsWindow inherits Window {
     in-out property <int> preset_total: 0;
     in-out property <int> selected_preset_index: 0;
     in-out property <string> search_query: "";
-    // Transient message shown as a toast; cleared by the app after a few seconds.
     in-out property <string> status_msg: "";
-    // True while there are changes that have not been written to disk.
     in-out property <bool> dirty: false;
     in-out property <string> app_version: "";
     in-out property <string> settings_path: "";
@@ -497,32 +502,24 @@ export component SettingsWindow inherits Window {
             return reject;
         }
 
-        // Explicit size: without it the layout takes its *preferred* width
-        // (long wrapped hints laid out on one line) and runs past the window.
+        // Edge-to-edge workbench shell (zero outer padding).
         VerticalLayout {
             width: parent.width;
             height: parent.height;
-            padding: Theme.s-4;
-            spacing: Theme.s-3;
+            padding: 0px;
+            spacing: 0px;
 
-            // ---------------------------------------------------------- header
+            // ---------------------------------------------- flush top header
             Rectangle {
-                height: 56px;
-                border-radius: Theme.r-lg;
-                background: Theme.surface(root.dark_mode);
-                border-width: 1px;
-                border-color: Theme.border(root.dark_mode);
-                drop-shadow-color: Theme.shadow(root.dark_mode);
-                drop-shadow-blur: 14px;
-                drop-shadow-offset-y: 1px;
+                height: 50px;
+                background: Theme.panel(root.dark_mode);
 
                 HorizontalLayout {
-                    padding-left: Theme.s-3;
-                    padding-right: Theme.s-2;
-                    spacing: Theme.s-3;
-                    // Default (stretch) alignment: with `start` the spacer
-                    // below never grew and Save sat in the middle.
+                    padding-left: Theme.s-4;
+                    padding-right: Theme.s-3;
+                    spacing: Theme.s-4;
 
+                    // Brand
                     HorizontalLayout {
                         spacing: Theme.s-2;
                         alignment: center;
@@ -531,13 +528,13 @@ export component SettingsWindow inherits Window {
                         VerticalLayout {
                             alignment: center;
                             Rectangle {
-                                width: 28px;
-                                height: 28px;
+                                width: 26px;
+                                height: 26px;
                                 border-radius: Theme.r-xs;
                                 background: Theme.accentSoft(root.dark_mode);
 
                                 IconZap {
-                                    size: 15px;
+                                    size: 14px;
                                     tint: Theme.accent(root.dark_mode);
                                     x: (parent.width - self.width) / 2;
                                     y: (parent.height - self.height) / 2;
@@ -554,77 +551,69 @@ export component SettingsWindow inherits Window {
                         }
                     }
 
+                    // Segmented tab pill strip
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 0;
+
                         Rectangle {
-                            width: 1px;
-                            height: 22px;
-                            background: Theme.border(root.dark_mode);
-                        }
-                    }
+                            height: 34px;
+                            border-radius: Theme.r-sm;
+                            background: Theme.surface2(root.dark_mode);
+                            border-width: 1px;
+                            border-color: Theme.border(root.dark_mode);
 
-                    HorizontalLayout {
-                        spacing: Theme.s-1;
-                        alignment: center;
-                        horizontal-stretch: 0;
+                            HorizontalLayout {
+                                padding: 2px;
+                                spacing: 2px;
 
-                        VerticalLayout {
-                            alignment: center;
-                            NavTab {
-                                text: "Presets";
-                                icon: @image-url("icons/sliders.svg");
-                                dark: root.dark_mode;
-                                selected: root.active_tab == 0;
-                                clicked => { root.active_tab = 0; }
-                            }
-                        }
-                        VerticalLayout {
-                            alignment: center;
-                            NavTab {
-                                text: "History";
-                                icon: @image-url("icons/history.svg");
-                                dark: root.dark_mode;
-                                selected: root.active_tab == 1;
-                                clicked => { root.active_tab = 1; root.refresh_history(); }
-                            }
-                        }
-                        VerticalLayout {
-                            alignment: center;
-                            NavTab {
-                                text: "Preferences";
-                                icon: @image-url("icons/settings.svg");
-                                dark: root.dark_mode;
-                                selected: root.active_tab == 2;
-                                clicked => { root.active_tab = 2; }
-                            }
-                        }
-                        VerticalLayout {
-                            alignment: center;
-                            NavTab {
-                                text: "About";
-                                icon: @image-url("icons/info.svg");
-                                dark: root.dark_mode;
-                                selected: root.active_tab == 3;
-                                clicked => { root.active_tab = 3; }
+                                NavTab {
+                                    text: "Presets";
+                                    icon: @image-url("icons/sliders.svg");
+                                    dark: root.dark_mode;
+                                    selected: root.active_tab == 0;
+                                    clicked => { root.active_tab = 0; }
+                                }
+                                NavTab {
+                                    text: "History";
+                                    icon: @image-url("icons/history.svg");
+                                    dark: root.dark_mode;
+                                    selected: root.active_tab == 1;
+                                    clicked => { root.active_tab = 1; root.refresh_history(); }
+                                }
+                                NavTab {
+                                    text: "Preferences";
+                                    icon: @image-url("icons/settings.svg");
+                                    dark: root.dark_mode;
+                                    selected: root.active_tab == 2;
+                                    clicked => { root.active_tab = 2; }
+                                }
+                                NavTab {
+                                    text: "About";
+                                    icon: @image-url("icons/info.svg");
+                                    dark: root.dark_mode;
+                                    selected: root.active_tab == 3;
+                                    clicked => { root.active_tab = 3; }
+                                }
                             }
                         }
                     }
 
                     Rectangle { horizontal-stretch: 1; }
 
+                    // Right action cluster
                     HorizontalLayout {
-                        spacing: Theme.s-1;
+                        spacing: Theme.s-2;
                         alignment: end;
                         horizontal-stretch: 0;
 
                         if root.dirty : VerticalLayout {
                             alignment: center;
                             UiBadge {
-                                text: "Unsaved changes";
+                                text: "Unsaved";
                                 fg: Theme.warn(root.dark_mode);
                                 bg: Theme.warnSoft(root.dark_mode);
-                                h: 24px;
+                                h: 22px;
                             }
                         }
                         if root.dirty : VerticalLayout {
@@ -633,10 +622,25 @@ export component SettingsWindow inherits Window {
                                 text: "Discard";
                                 kind: ButtonKind.Ghost;
                                 dark: root.dark_mode;
+                                h: 30px;
                                 has-icon: true;
                                 icon: @image-url("icons/rotate-ccw.svg");
                                 pad-x: Theme.s-2;
                                 clicked => { root.discard_changes(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            UiButton {
+                                text: "Save";
+                                kind: ButtonKind.Primary;
+                                dark: root.dark_mode;
+                                h: 30px;
+                                enabled-ui: root.dirty;
+                                has-icon: true;
+                                icon: @image-url("icons/save.svg");
+                                clicked => { root.save_settings(); }
                             }
                         }
 
@@ -651,321 +655,337 @@ export component SettingsWindow inherits Window {
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            UiDivider { dark: root.dark_mode; }
+
+            // --------------------------------------------------- update banner
+            if root.update_available_text != "" : VerticalLayout {
+                Rectangle {
+                    height: 40px;
+                    background: Theme.accentSoft(root.dark_mode);
+
+                    HorizontalLayout {
+                        padding-left: Theme.s-4;
+                        padding-right: Theme.s-4;
+                        spacing: Theme.s-2;
 
                         VerticalLayout {
                             alignment: center;
+                            horizontal-stretch: 0;
+                            IconInfo {
+                                size: 15px;
+                                tint: Theme.accent(root.dark_mode);
+                            }
+                        }
+                        Text {
+                            text: root.update_available_text;
+                            font-size: Theme.t-md;
+                            font-weight: Theme.w-medium;
+                            color: Theme.accent(root.dark_mode);
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 0;
                             UiButton {
-                                text: "Save";
+                                text: "Download";
                                 kind: ButtonKind.Primary;
                                 dark: root.dark_mode;
-                                enabled-ui: root.dirty;
+                                h: 26px;
                                 has-icon: true;
-                                icon: @image-url("icons/save.svg");
-                                clicked => { root.save_settings(); }
+                                icon: @image-url("icons/download.svg");
+                                clicked => { root.open_update_url(root.update_download_url); }
                             }
                         }
                     }
                 }
-            }
-
-            // --------------------------------------------------- update banner
-            if root.update_available_text != "" : Rectangle {
-                height: 42px;
-                background: Theme.accentSoft(root.dark_mode);
-                border-radius: Theme.r-md;
-                border-width: 1px;
-                border-color: Theme.accent(root.dark_mode);
-
-                HorizontalLayout {
-                    padding-left: Theme.s-4;
-                    padding-right: Theme.s-2;
-                    spacing: Theme.s-2;
-
-                    VerticalLayout {
-                        alignment: center;
-                        horizontal-stretch: 0;
-                        IconInfo {
-                            size: 15px;
-                            tint: Theme.accent(root.dark_mode);
-                        }
-                    }
-                    Text {
-                        text: root.update_available_text;
-                        font-size: Theme.t-md;
-                        font-weight: Theme.w-medium;
-                        color: Theme.accent(root.dark_mode);
-                        vertical-alignment: center;
-                        overflow: elide;
-                        horizontal-stretch: 1;
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        horizontal-stretch: 0;
-                        UiButton {
-                            text: "Download";
-                            kind: ButtonKind.Primary;
-                            dark: root.dark_mode;
-                            h: 28px;
-                            has-icon: true;
-                            icon: @image-url("icons/download.svg");
-                            clicked => { root.open_update_url(root.update_download_url); }
-                        }
-                    }
-                }
+                UiDivider { dark: root.dark_mode; }
             }
 
             // ------------------------------------------- staged files quick bar
-            if root.pending_files_count > 0 : Rectangle {
-                height: 52px;
-                background: Theme.successSoft(root.dark_mode);
-                border-radius: Theme.r-md;
-                border-width: 1px;
-                border-color: Theme.success(root.dark_mode);
+            if root.pending_files_count > 0 : VerticalLayout {
+                Rectangle {
+                    height: 46px;
+                    background: Theme.successSoft(root.dark_mode);
 
-                HorizontalLayout {
-                    padding-left: Theme.s-4;
-                    padding-right: Theme.s-2;
-                    spacing: Theme.s-2;
+                    HorizontalLayout {
+                        padding-left: Theme.s-4;
+                        padding-right: Theme.s-4;
+                        spacing: Theme.s-2;
 
-                    VerticalLayout {
-                        alignment: center;
-                        horizontal-stretch: 0;
-                        IconFolder {
-                            size: 15px;
-                            tint: Theme.success(root.dark_mode);
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 0;
+                            IconFolder {
+                                size: 15px;
+                                tint: Theme.success(root.dark_mode);
+                            }
                         }
-                    }
-                    Text {
-                        text: root.pending_files_count + (root.pending_files_count == 1 ? " file ready · " : " files ready · ") + root.pending_files_summary;
-                        font-size: Theme.t-md;
-                        font-weight: Theme.w-medium;
-                        color: Theme.success(root.dark_mode);
-                        vertical-alignment: center;
-                        overflow: elide;
-                        horizontal-stretch: 1;
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        horizontal-stretch: 0;
-                        UiButton {
-                            text: "Convert with " + root.edit_name;
-                            kind: ButtonKind.Primary;
-                            dark: root.dark_mode;
-                            h: 30px;
-                            has-icon: true;
-                            icon: @image-url("icons/zap.svg");
-                            clicked => { root.start_pending_conversion(); }
+                        Text {
+                            text: root.pending_files_count + (root.pending_files_count == 1 ? " file ready · " : " files ready · ") + root.pending_files_summary;
+                            font-size: Theme.t-md;
+                            font-weight: Theme.w-medium;
+                            color: Theme.success(root.dark_mode);
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
                         }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        horizontal-stretch: 0;
-                        UiButton {
-                            text: "Clear";
-                            kind: ButtonKind.Ghost;
-                            dark: root.dark_mode;
-                            h: 30px;
-                            has-icon: true;
-                            icon: @image-url("icons/x.svg");
-                            clicked => { root.clear_pending_files(); }
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 0;
+                            UiButton {
+                                text: "Convert with " + root.edit_name;
+                                kind: ButtonKind.Primary;
+                                dark: root.dark_mode;
+                                h: 28px;
+                                has-icon: true;
+                                icon: @image-url("icons/zap.svg");
+                                clicked => { root.start_pending_conversion(); }
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 0;
+                            UiButton {
+                                text: "Clear";
+                                kind: ButtonKind.Ghost;
+                                dark: root.dark_mode;
+                                h: 28px;
+                                has-icon: true;
+                                icon: @image-url("icons/x.svg");
+                                clicked => { root.clear_pending_files(); }
+                            }
                         }
                     }
                 }
+                UiDivider { dark: root.dark_mode; }
             }
 
             // ------------------------------------------------ tab 0: presets
             if root.active_tab == 0 : HorizontalLayout {
-                spacing: Theme.s-3;
+                spacing: 0px;
+                vertical-stretch: 1;
 
-                // ---- sidebar: preset library
-                UiCard {
-                    width: 300px;
+                // ---- flush left sidebar: preset library
+                Rectangle {
+                    width: 288px;
                     horizontal-stretch: 0;
-                    dark: root.dark_mode;
-                    pad: Theme.s-3;
-                    gap: Theme.s-2;
+                    background: Theme.panel(root.dark_mode);
 
-                    LineEdit {
-                        placeholder-text: "Search by name or extension";
-                        text <=> root.search_query;
-                        edited(text) => { root.search_query_changed(text); }
-                    }
+                    VerticalLayout {
+                        padding: 0px;
+                        spacing: 0px;
 
-                    HorizontalLayout {
-                        spacing: Theme.s-1;
-                        alignment: start;
+                        // Search & filters
+                        VerticalLayout {
+                            padding: Theme.s-3;
+                            spacing: Theme.s-2;
 
-                        UiChip {
-                            text: "All";
-                            dark: root.dark_mode;
-                            h: 24px;
-                            selected: root.active_category == "All";
-                            clicked => { root.active_category = "All"; root.filter_category_changed("All"); }
-                        }
-                        UiChip {
-                            text: "Audio";
-                            dark: root.dark_mode;
-                            h: 24px;
-                            tone: Theme.catAudio(root.dark_mode);
-                            selected: root.active_category == "Audio";
-                            clicked => { root.active_category = "Audio"; root.filter_category_changed("Audio"); }
-                        }
-                        UiChip {
-                            text: "Video";
-                            dark: root.dark_mode;
-                            h: 24px;
-                            tone: Theme.catVideo(root.dark_mode);
-                            selected: root.active_category == "Video";
-                            clicked => { root.active_category = "Video"; root.filter_category_changed("Video"); }
-                        }
-                        UiChip {
-                            text: "Image";
-                            dark: root.dark_mode;
-                            h: 24px;
-                            tone: Theme.catImage(root.dark_mode);
-                            selected: root.active_category == "Image";
-                            clicked => { root.active_category = "Image"; root.filter_category_changed("Image"); }
-                        }
-                        UiChip {
-                            text: "Doc";
-                            dark: root.dark_mode;
-                            h: 24px;
-                            tone: Theme.catDoc(root.dark_mode);
-                            selected: root.active_category == "Doc";
-                            clicked => { root.active_category = "Doc"; root.filter_category_changed("Doc"); }
-                        }
-                    }
+                            LineEdit {
+                                placeholder-text: "Search presets or extensions…";
+                                text <=> root.search_query;
+                                edited(text) => { root.search_query_changed(text); }
+                            }
 
-                    HorizontalLayout {
-                        spacing: Theme.s-1;
+                            HorizontalLayout {
+                                spacing: 4px;
+                                alignment: start;
 
-                        Text {
-                            text: root.presets.length == root.preset_total
-                                ? root.preset_total + " presets"
-                                : root.presets.length + " of " + root.preset_total + " presets";
-                            font-size: Theme.t-base;
-                            font-weight: Theme.w-semibold;
-                            color: Theme.textMute(root.dark_mode);
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                        }
-                        // Order = order in the right-click menu.
-                        UiIconButton {
-                            icon: @image-url("icons/arrow-up.svg");
-                            dark: root.dark_mode;
-                            size: 26px;
-                            clicked => { root.move_preset(-1); }
-                        }
-                        UiIconButton {
-                            icon: @image-url("icons/arrow-down.svg");
-                            dark: root.dark_mode;
-                            size: 26px;
-                            clicked => { root.move_preset(1); }
-                        }
-                    }
+                                UiChip {
+                                    text: "All";
+                                    dark: root.dark_mode;
+                                    h: 23px;
+                                    selected: root.active_category == "All";
+                                    clicked => { root.active_category = "All"; root.filter_category_changed("All"); }
+                                }
+                                UiChip {
+                                    text: "Audio";
+                                    dark: root.dark_mode;
+                                    h: 23px;
+                                    tone: Theme.catAudio(root.dark_mode);
+                                    selected: root.active_category == "Audio";
+                                    clicked => { root.active_category = "Audio"; root.filter_category_changed("Audio"); }
+                                }
+                                UiChip {
+                                    text: "Video";
+                                    dark: root.dark_mode;
+                                    h: 23px;
+                                    tone: Theme.catVideo(root.dark_mode);
+                                    selected: root.active_category == "Video";
+                                    clicked => { root.active_category = "Video"; root.filter_category_changed("Video"); }
+                                }
+                                UiChip {
+                                    text: "Image";
+                                    dark: root.dark_mode;
+                                    h: 23px;
+                                    tone: Theme.catImage(root.dark_mode);
+                                    selected: root.active_category == "Image";
+                                    clicked => { root.active_category = "Image"; root.filter_category_changed("Image"); }
+                                }
+                                UiChip {
+                                    text: "Doc";
+                                    dark: root.dark_mode;
+                                    h: 23px;
+                                    tone: Theme.catDoc(root.dark_mode);
+                                    selected: root.active_category == "Doc";
+                                    clicked => { root.active_category = "Doc"; root.filter_category_changed("Doc"); }
+                                }
+                            }
 
-                    if root.presets.length == 0 : Text {
-                        text: "No preset matches your search.";
-                        font-size: Theme.t-base;
-                        color: Theme.textMute(root.dark_mode);
-                        horizontal-alignment: center;
-                    }
+                            HorizontalLayout {
+                                spacing: Theme.s-1;
+                                padding-top: 2px;
 
-                    // ListView only creates the visible rows.
-                    ListView {
-                        min-width: 0px;
-                        vertical-stretch: 1;
-                        for preset in root.presets : Rectangle {
-                            height: 56px;
-                            PresetRow {
-                                y: 1px;
-                                width: parent.width;
-                                data: preset;
-                                dark: root.dark_mode;
-                                selected: preset.original_index == root.selected_preset_index;
-                                clicked => {
-                                    root.select_preset(preset.original_index);
+                                Text {
+                                    text: root.presets.length == root.preset_total
+                                        ? root.preset_total + " presets"
+                                        : root.presets.length + " of " + root.preset_total + " presets";
+                                    font-size: Theme.t-sm;
+                                    font-weight: Theme.w-semibold;
+                                    color: Theme.textMute(root.dark_mode);
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+                                UiIconButton {
+                                    icon: @image-url("icons/arrow-up.svg");
+                                    dark: root.dark_mode;
+                                    size: 24px;
+                                    icon-size: 13px;
+                                    clicked => { root.move_preset(-1); }
+                                }
+                                UiIconButton {
+                                    icon: @image-url("icons/arrow-down.svg");
+                                    dark: root.dark_mode;
+                                    size: 24px;
+                                    icon-size: 13px;
+                                    clicked => { root.move_preset(1); }
+                                }
+                            }
+                        }
+
+                        if root.presets.length == 0 : VerticalLayout {
+                            padding: Theme.s-4;
+                            Text {
+                                text: "No preset matches your search.";
+                                font-size: Theme.t-base;
+                                color: Theme.textMute(root.dark_mode);
+                                horizontal-alignment: center;
+                            }
+                        }
+
+                        // Preset list
+                        ListView {
+                            min-width: 0px;
+                            vertical-stretch: 1;
+                            for preset in root.presets : Rectangle {
+                                height: 50px;
+                                PresetRow {
+                                    x: Theme.s-2;
+                                    y: 1px;
+                                    width: parent.width - 2 * Theme.s-2;
+                                    data: preset;
+                                    dark: root.dark_mode;
+                                    selected: preset.original_index == root.selected_preset_index;
+                                    clicked => {
+                                        root.select_preset(preset.original_index);
+                                    }
+                                }
+                            }
+                        }
+
+                        UiDivider { dark: root.dark_mode; }
+
+                        // Pinned sidebar actions
+                        VerticalLayout {
+                            padding-left: Theme.s-3;
+                            padding-right: Theme.s-3;
+                            padding-top: Theme.s-2;
+                            padding-bottom: Theme.s-2;
+                            spacing: 4px;
+
+                            HorizontalLayout {
+                                spacing: 4px;
+                                UiButton {
+                                    text: "New";
+                                    kind: ButtonKind.Secondary;
+                                    dark: root.dark_mode;
+                                    h: 28px;
+                                    pad-x: Theme.s-2;
+                                    has-icon: true;
+                                    icon: @image-url("icons/plus.svg");
+                                    clicked => { root.new_preset(); }
+                                }
+                                UiButton {
+                                    text: "Duplicate";
+                                    kind: ButtonKind.Secondary;
+                                    dark: root.dark_mode;
+                                    h: 28px;
+                                    pad-x: Theme.s-2;
+                                    has-icon: true;
+                                    icon: @image-url("icons/copy.svg");
+                                    clicked => { root.duplicate_preset(root.selected_preset_index); }
+                                }
+                                UiButton {
+                                    text: "Delete";
+                                    kind: ButtonKind.Danger;
+                                    dark: root.dark_mode;
+                                    h: 28px;
+                                    pad-x: Theme.s-2;
+                                    has-icon: true;
+                                    icon: @image-url("icons/trash.svg");
+                                    clicked => { root.delete_preset(root.selected_preset_index); }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 4px;
+                                UiButton {
+                                    text: "Import…";
+                                    kind: ButtonKind.Ghost;
+                                    dark: root.dark_mode;
+                                    h: 26px;
+                                    pad-x: Theme.s-2;
+                                    has-icon: true;
+                                    icon: @image-url("icons/download.svg");
+                                    clicked => { root.import_presets(); }
+                                }
+                                UiButton {
+                                    text: root.presets.length == root.preset_total ? "Export all…" : "Export shown…";
+                                    kind: ButtonKind.Ghost;
+                                    dark: root.dark_mode;
+                                    h: 26px;
+                                    pad-x: Theme.s-2;
+                                    has-icon: true;
+                                    icon: @image-url("icons/upload.svg");
+                                    clicked => { root.export_presets(); }
                                 }
                             }
                         }
                     }
-
-                    UiDivider { dark: root.dark_mode; }
-
-                    HorizontalLayout {
-                        spacing: Theme.s-1;
-                        UiButton {
-                            text: "New";
-                            kind: ButtonKind.Secondary;
-                            dark: root.dark_mode;
-                            h: 30px;
-                            pad-x: Theme.s-2;
-                            has-icon: true;
-                            icon: @image-url("icons/plus.svg");
-                            clicked => { root.new_preset(); }
-                        }
-                        UiButton {
-                            text: "Duplicate";
-                            kind: ButtonKind.Secondary;
-                            dark: root.dark_mode;
-                            h: 30px;
-                            pad-x: Theme.s-2;
-                            has-icon: true;
-                            icon: @image-url("icons/copy.svg");
-                            clicked => { root.duplicate_preset(root.selected_preset_index); }
-                        }
-                        UiButton {
-                            text: "Delete";
-                            kind: ButtonKind.Danger;
-                            dark: root.dark_mode;
-                            h: 30px;
-                            pad-x: Theme.s-2;
-                            has-icon: true;
-                            icon: @image-url("icons/trash.svg");
-                            clicked => { root.delete_preset(root.selected_preset_index); }
-                        }
-                    }
-
-                    HorizontalLayout {
-                        spacing: Theme.s-1;
-                        UiButton {
-                            text: "Import…";
-                            kind: ButtonKind.Ghost;
-                            dark: root.dark_mode;
-                            h: 28px;
-                            pad-x: Theme.s-2;
-                            has-icon: true;
-                            icon: @image-url("icons/download.svg");
-                            clicked => { root.import_presets(); }
-                        }
-                        UiButton {
-                            text: root.presets.length == root.preset_total ? "Export all…" : "Export shown…";
-                            kind: ButtonKind.Ghost;
-                            dark: root.dark_mode;
-                            h: 28px;
-                            pad-x: Theme.s-2;
-                            has-icon: true;
-                            icon: @image-url("icons/upload.svg");
-                            clicked => { root.export_presets(); }
-                        }
-                    }
                 }
 
-                // ---- editor pane
-                UiCard {
-                    dark: root.dark_mode;
-                    pad: 0px;
-                    gap: 0px;
+                UiDividerV { dark: root.dark_mode; }
 
-                    ScrollView {
-                        // Without this a ScrollView reports its content's
-                        // minimum width as its own and pushes the pane past
-                        // the window edge.
-                        min-width: 0px;
+                // ---- open editor canvas (zero nested box-in-box clutter)
+                Rectangle {
+                    horizontal-stretch: 1;
+                    background: Theme.surface(root.dark_mode);
+
+                    VerticalLayout {
+                        ScrollView {
+                            min-width: 0px;
 
                         VerticalLayout {
-                            padding: Theme.s-5;
-                            spacing: Theme.s-4;
+                            padding-left: Theme.s-8;
+                            padding-right: Theme.s-8;
+                            padding-top: Theme.s-6;
+                            padding-bottom: Theme.s-8;
+                            spacing: Theme.s-6;
 
                             // Title row
                             HorizontalLayout {
@@ -978,7 +998,7 @@ export component SettingsWindow inherits Window {
                                         width: 44px;
                                         height: 44px;
                                         border-radius: Theme.r-md;
-                                        background: Theme.surface3(root.dark_mode);
+                                        background: Theme.categorySoft(root.edit_category, root.dark_mode);
 
                                         Text {
                                             text: root.edit_ext;
@@ -1032,10 +1052,14 @@ export component SettingsWindow inherits Window {
                             }
 
                             // ------------------------------------------- Name
-                            UiSection {
-                                dark: root.dark_mode;
-                                title: "Name";
-                                subtitle: "Shown in the right-click menu. Folders become sub-menus; use / for nested folders.";
+                            VerticalLayout {
+                                spacing: Theme.s-3;
+
+                                UiSectionHeader {
+                                    dark: root.dark_mode;
+                                    title: "Name & menu";
+                                    subtitle: "Shown in the right-click menu. Folders become sub-menus; use / for nested folders.";
+                                }
 
                                 HorizontalLayout {
                                     spacing: Theme.s-3;
@@ -1058,10 +1082,14 @@ export component SettingsWindow inherits Window {
                             }
 
                             // ----------------------------------------- Output
-                            UiSection {
-                                dark: root.dark_mode;
-                                title: "Output";
-                                subtitle: "The format to create and where the new file is saved.";
+                            VerticalLayout {
+                                spacing: Theme.s-3;
+
+                                UiSectionHeader {
+                                    dark: root.dark_mode;
+                                    title: "Output";
+                                    subtitle: "The format to create and where the new file is saved.";
+                                }
 
                                 HorizontalLayout {
                                     spacing: Theme.s-3;
@@ -1085,7 +1113,7 @@ export component SettingsWindow inherits Window {
 
                                 HorizontalLayout {
                                     spacing: Theme.s-1;
-                                    padding-left: 112px + Theme.s-3;
+                                    padding-left: 120px + Theme.s-3;
                                     alignment: start;
 
                                     UiChip {
@@ -1119,45 +1147,55 @@ export component SettingsWindow inherits Window {
                                 }
 
                                 // Live preview of the output path
-                                Rectangle {
-                                    background: Theme.surface(root.dark_mode);
-                                    border-radius: Theme.r-sm;
-                                    border-width: 1px;
-                                    border-color: Theme.border(root.dark_mode);
+                                HorizontalLayout {
+                                    padding-left: 120px + Theme.s-3;
+                                    Rectangle {
+                                        background: Theme.surface2(root.dark_mode);
+                                        border-radius: Theme.r-sm;
+                                        border-width: 1px;
+                                        border-color: Theme.border(root.dark_mode);
 
-                                    VerticalLayout {
-                                        padding: Theme.s-3;
-                                        spacing: 2px;
+                                        VerticalLayout {
+                                            padding: Theme.s-3;
+                                            spacing: 2px;
 
-                                        Text {
-                                            text: "Example: " + root.preview_input;
-                                            font-size: Theme.t-sm;
-                                            color: Theme.textMute(root.dark_mode);
-                                            overflow: elide;
-                                        }
-                                        Text {
-                                            text: "→ " + root.preview_path;
-                                            font-size: Theme.t-md;
-                                            font-weight: Theme.w-medium;
-                                            color: Theme.accent(root.dark_mode);
-                                            overflow: elide;
+                                            Text {
+                                                text: "Example: " + root.preview_input;
+                                                font-size: Theme.t-sm;
+                                                color: Theme.textMute(root.dark_mode);
+                                                overflow: elide;
+                                            }
+                                            Text {
+                                                text: "→ " + root.preview_path;
+                                                font-size: Theme.t-md;
+                                                font-weight: Theme.w-medium;
+                                                color: Theme.accent(root.dark_mode);
+                                                overflow: elide;
+                                            }
                                         }
                                     }
                                 }
 
-                                Text {
-                                    text: "Tags: (p) input folder · (f) file name · (F) FILE NAME · (i) input extension · (o) output extension · (n:i) file number · (d:yyyy-MM-dd) date · (p:d) Documents · (p:m) Music · (p:v) Videos · (p:p) Pictures. The extension is added for you.";
-                                    font-size: Theme.t-sm;
-                                    color: Theme.textMute(root.dark_mode);
-                                    wrap: word-wrap;
+                                HorizontalLayout {
+                                    padding-left: 120px + Theme.s-3;
+                                    Text {
+                                        text: "Tags: (p) input folder · (f) file name · (F) FILE NAME · (i) input ext · (o) output ext · (n:i) number · (d:yyyy-MM-dd) date · (p:d) Documents · (p:m) Music · (p:v) Videos · (p:p) Pictures.";
+                                        font-size: Theme.t-sm;
+                                        color: Theme.textMute(root.dark_mode);
+                                        wrap: word-wrap;
+                                    }
                                 }
                             }
 
                             // ----------------------------------------- Inputs
-                            UiSection {
-                                dark: root.dark_mode;
-                                title: "Input files";
-                                subtitle: "The file types this preset is offered for in the right-click menu. Leave empty to offer it for every compatible file.";
+                            VerticalLayout {
+                                spacing: Theme.s-3;
+
+                                UiSectionHeader {
+                                    dark: root.dark_mode;
+                                    title: "Input files";
+                                    subtitle: "The file types this preset is offered for in the right-click menu. Leave empty to offer it for every compatible file.";
+                                }
 
                                 HorizontalLayout {
                                     spacing: Theme.s-3;
@@ -1171,7 +1209,7 @@ export component SettingsWindow inherits Window {
 
                                 HorizontalLayout {
                                     spacing: Theme.s-1;
-                                    padding-left: 112px + Theme.s-3;
+                                    padding-left: 120px + Theme.s-3;
                                     alignment: start;
 
                                     UiChip {
@@ -1213,13 +1251,17 @@ export component SettingsWindow inherits Window {
                             }
 
                             // ------------------------------- After conversion
-                            UiSection {
-                                dark: root.dark_mode;
-                                title: "After a successful conversion";
-                                subtitle: "What happens to the original file. Archived files go to a \"Conversion Archives\" folder next to them.";
+                            VerticalLayout {
+                                spacing: Theme.s-3;
+
+                                UiSectionHeader {
+                                    dark: root.dark_mode;
+                                    title: "After a successful conversion";
+                                    subtitle: "What happens to the original file. Archived files go to a \"Conversion Archives\" folder next to them.";
+                                }
 
                                 HorizontalLayout {
-                                    spacing: Theme.s-1;
+                                    spacing: Theme.s-2;
                                     alignment: start;
 
                                     UiChip {
@@ -1252,11 +1294,14 @@ export component SettingsWindow inherits Window {
                             }
 
                             // ------------------------------- Engine settings
-                            UiSection {
-                                dark: root.dark_mode;
-                                title: "Quality and options";
-                                subtitle: "Leave a box empty to use the default. Click a selected choice again to go back to the default.";
-                                gap: Theme.s-2;
+                            VerticalLayout {
+                                spacing: Theme.s-3;
+
+                                UiSectionHeader {
+                                    dark: root.dark_mode;
+                                    title: "Quality and options";
+                                    subtitle: "Leave a box empty to use the default. Click a selected choice again to go back to the default.";
+                                }
 
                                 if root.edit_settings.length == 0 : Text {
                                     text: "This format has no options.";
@@ -1319,7 +1364,6 @@ export component SettingsWindow inherits Window {
                                             }
                                         }
 
-                                        // The first entry of a drop-down is "Default".
                                         if row.choices.length > 4 : ComboBox {
                                             model: row.choices;
                                             current-value: row.value == "" ? row.choices[0] : row.value;
@@ -1342,7 +1386,6 @@ export component SettingsWindow inherits Window {
 
                                 UiDivider { dark: root.dark_mode; }
 
-                                // Escape hatch for keys the editor does not know.
                                 Text {
                                     text: "Advanced: add another engine setting";
                                     font-size: Theme.t-sm;
@@ -1380,438 +1423,467 @@ export component SettingsWindow inherits Window {
                                 }
                             }
                         }
+                        }
                     }
                 }
             }
 
             // ------------------------------------------------ tab 1: history
-            if root.active_tab == 1 : UiCard {
-                dark: root.dark_mode;
-                pad: Theme.s-4;
-                gap: Theme.s-3;
+            if root.active_tab == 1 : Rectangle {
+                background: Theme.surface(root.dark_mode);
+                vertical-stretch: 1;
 
-                HorizontalLayout {
-                    spacing: Theme.s-3;
-
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 2px;
-                        horizontal-stretch: 1;
-                        Text {
-                            text: "Conversion history";
-                            font-size: Theme.t-xl;
-                            font-weight: Theme.w-semibold;
-                            color: Theme.text(root.dark_mode);
-                        }
-                        Text {
-                            text: root.history_items.length == root.history_total
-                                ? root.history_total + " files (the latest 200 are kept)"
-                                : root.history_items.length + " of " + root.history_total + " files";
-                            font-size: Theme.t-sm;
-                            color: Theme.textMute(root.dark_mode);
-                        }
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-                        horizontal-stretch: 0;
-                        LineEdit {
-                            width: 260px;
-                            placeholder-text: "Search files or presets";
-                            text <=> root.history_query;
-                            edited(text) => { root.history_query_changed(text); }
-                        }
-                    }
-                }
-
-                HorizontalLayout {
-                    spacing: Theme.s-1;
-
-                    UiChip {
-                        text: "All";
-                        dark: root.dark_mode;
-                        h: 26px;
-                        pad-x: Theme.s-3;
-                        selected: root.history_filter == "All";
-                        clicked => { root.history_filter = "All"; root.history_filter_changed("All"); }
-                    }
-                    UiChip {
-                        text: "Converted";
-                        dark: root.dark_mode;
-                        h: 26px;
-                        pad-x: Theme.s-3;
-                        tone: Theme.success(root.dark_mode);
-                        selected: root.history_filter == "Done";
-                        clicked => { root.history_filter = "Done"; root.history_filter_changed("Done"); }
-                    }
-                    UiChip {
-                        text: "Failed";
-                        dark: root.dark_mode;
-                        h: 26px;
-                        pad-x: Theme.s-3;
-                        tone: Theme.danger(root.dark_mode);
-                        selected: root.history_filter == "Failed";
-                        clicked => { root.history_filter = "Failed"; root.history_filter_changed("Failed"); }
-                    }
-
-                    Rectangle { horizontal-stretch: 1; }
-
-                    UiButton {
-                        text: "Clear history";
-                        kind: ButtonKind.Danger;
-                        dark: root.dark_mode;
-                        h: 28px;
-                        horizontal-stretch: 0;
-                        enabled-ui: root.history_total > 0;
-                        has-icon: true;
-                        icon: @image-url("icons/trash.svg");
-                        clicked => { root.clear_history(); }
-                    }
-                }
-
-                if root.history_items.length == 0 : VerticalLayout {
-                    alignment: center;
-                    spacing: Theme.s-2;
-                    vertical-stretch: 1;
+                VerticalLayout {
+                    padding-left: Theme.s-8;
+                    padding-right: Theme.s-8;
+                    padding-top: Theme.s-6;
+                    padding-bottom: Theme.s-6;
+                    spacing: Theme.s-4;
 
                     HorizontalLayout {
-                        alignment: center;
-                        IconSearch {
-                            size: 28px;
-                            tint: Theme.textMute(root.dark_mode);
+                        spacing: Theme.s-3;
+
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            horizontal-stretch: 1;
+                            Text {
+                                text: "Conversion history";
+                                font-size: Theme.t-xl;
+                                font-weight: Theme.w-semibold;
+                                color: Theme.text(root.dark_mode);
+                            }
+                            Text {
+                                text: root.history_items.length == root.history_total
+                                    ? root.history_total + " files (the latest 200 are kept)"
+                                    : root.history_items.length + " of " + root.history_total + " files";
+                                font-size: Theme.t-sm;
+                                color: Theme.textMute(root.dark_mode);
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 0;
+                            LineEdit {
+                                width: 260px;
+                                placeholder-text: "Search files or presets";
+                                text <=> root.history_query;
+                                edited(text) => { root.history_query_changed(text); }
+                            }
                         }
                     }
-                    Text {
-                        text: root.history_total == 0
-                            ? "No conversions yet. Converted files will be listed here."
-                            : "Nothing matches this search.";
-                        color: Theme.textMute(root.dark_mode);
-                        horizontal-alignment: center;
-                    }
-                }
 
-                if root.history_items.length > 0 : ListView {
-                    min-width: 0px;
-                    vertical-stretch: 1;
-                    for item in root.history_items : Rectangle {
-                        height: 60px + Theme.s-1;
-                        HistoryRow {
-                            y: 0px;
-                            width: parent.width;
-                            data: item;
+                    HorizontalLayout {
+                        spacing: Theme.s-1;
+
+                        UiChip {
+                            text: "All";
                             dark: root.dark_mode;
-                            open(path) => { root.open_path(path); }
-                            reveal(path) => { root.reveal_path(path); }
+                            h: 26px;
+                            pad-x: Theme.s-3;
+                            selected: root.history_filter == "All";
+                            clicked => { root.history_filter = "All"; root.history_filter_changed("All"); }
+                        }
+                        UiChip {
+                            text: "Converted";
+                            dark: root.dark_mode;
+                            h: 26px;
+                            pad-x: Theme.s-3;
+                            tone: Theme.success(root.dark_mode);
+                            selected: root.history_filter == "Done";
+                            clicked => { root.history_filter = "Done"; root.history_filter_changed("Done"); }
+                        }
+                        UiChip {
+                            text: "Failed";
+                            dark: root.dark_mode;
+                            h: 26px;
+                            pad-x: Theme.s-3;
+                            tone: Theme.danger(root.dark_mode);
+                            selected: root.history_filter == "Failed";
+                            clicked => { root.history_filter = "Failed"; root.history_filter_changed("Failed"); }
+                        }
+
+                        Rectangle { horizontal-stretch: 1; }
+
+                        UiButton {
+                            text: "Clear history";
+                            kind: ButtonKind.Danger;
+                            dark: root.dark_mode;
+                            h: 28px;
+                            horizontal-stretch: 0;
+                            enabled-ui: root.history_total > 0;
+                            has-icon: true;
+                            icon: @image-url("icons/trash.svg");
+                            clicked => { root.clear_history(); }
+                        }
+                    }
+
+                    if root.history_items.length == 0 : VerticalLayout {
+                        alignment: center;
+                        spacing: Theme.s-2;
+                        vertical-stretch: 1;
+
+                        HorizontalLayout {
+                            alignment: center;
+                            IconSearch {
+                                size: 28px;
+                                tint: Theme.textMute(root.dark_mode);
+                            }
+                        }
+                        Text {
+                            text: root.history_total == 0
+                                ? "No conversions yet. Converted files will be listed here."
+                                : "Nothing matches this search.";
+                            color: Theme.textMute(root.dark_mode);
+                            horizontal-alignment: center;
+                        }
+                    }
+
+                    if root.history_items.length > 0 : ListView {
+                        min-width: 0px;
+                        vertical-stretch: 1;
+                        for item in root.history_items : Rectangle {
+                            height: 58px + Theme.s-1;
+                            HistoryRow {
+                                y: 0px;
+                                width: parent.width;
+                                data: item;
+                                dark: root.dark_mode;
+                                open(path) => { root.open_path(path); }
+                                reveal(path) => { root.reveal_path(path); }
+                            }
                         }
                     }
                 }
             }
 
             // -------------------------------------------- tab 2: preferences
-            if root.active_tab == 2 : UiCard {
-                dark: root.dark_mode;
-                pad: 0px;
-                gap: 0px;
+            if root.active_tab == 2 : Rectangle {
+                background: Theme.bg(root.dark_mode);
+                vertical-stretch: 1;
 
-                ScrollView {
-                    min-width: 0px;
+                VerticalLayout {
+                    ScrollView {
+                        min-width: 0px;
 
-                    VerticalLayout {
-                        padding: Theme.s-5;
-                        spacing: Theme.s-3;
+                        HorizontalLayout {
+                            alignment: center;
+                            padding-top: Theme.s-6;
+                            padding-bottom: Theme.s-8;
+                            padding-left: Theme.s-6;
+                            padding-right: Theme.s-6;
 
-                        Text {
-                            text: "Preferences";
-                            font-size: Theme.t-xl;
-                            font-weight: Theme.w-semibold;
-                            color: Theme.text(root.dark_mode);
-                        }
+                            VerticalLayout {
+                                max-width: 760px;
+                                horizontal-stretch: 1;
+                                spacing: Theme.s-4;
 
-                        UiSection {
-                            dark: root.dark_mode;
-                            title: "Converting";
-
-                            UiSettingRow {
-                                dark: root.dark_mode;
-                                title: "Start converting as soon as files are dropped";
-                                hint: "Files dropped on this window are converted right away with the selected preset. When off, they wait for you to press Convert.";
-                                Switch {
-                                    checked <=> root.auto_start_on_file_drop;
-                                    toggled => { root.toggle_auto_start(self.checked); }
-                                }
+                            Text {
+                                text: "Preferences";
+                                font-size: Theme.t-xl;
+                                font-weight: Theme.w-semibold;
+                                color: Theme.text(root.dark_mode);
                             }
-                            UiDivider { dark: root.dark_mode; }
-                            UiSettingRow {
+
+                            UiSection {
                                 dark: root.dark_mode;
-                                title: "Files converted at the same time";
-                                hint: root.max_simultaneous_conversions == 0
-                                    ? "0 = automatic (half of your " + root.cpu_count + " processor threads)."
-                                    : "Higher is faster on big batches but uses more memory and processor.";
-                                SpinBox {
-                                    width: 120px;
-                                    minimum: 0;
-                                    maximum: root.cpu_count;
-                                    value: root.max_simultaneous_conversions;
-                                    edited(v) => {
-                                        root.max_simultaneous_conversions = v;
-                                        root.set_max_conversions(v);
+                                title: "Converting";
+
+                                UiSettingRow {
+                                    dark: root.dark_mode;
+                                    title: "Start converting as soon as files are dropped";
+                                    hint: "Files dropped on this window are converted right away with the selected preset. When off, they wait for you to press Convert.";
+                                    Switch {
+                                        checked <=> root.auto_start_on_file_drop;
+                                        toggled => { root.toggle_auto_start(self.checked); }
+                                    }
+                                }
+                                UiDivider { dark: root.dark_mode; }
+                                UiSettingRow {
+                                    dark: root.dark_mode;
+                                    title: "Files converted at the same time";
+                                    hint: root.max_simultaneous_conversions == 0
+                                        ? "0 = automatic (half of your " + root.cpu_count + " processor threads)."
+                                        : "Higher is faster on big batches but uses more memory and processor.";
+                                    SpinBox {
+                                        width: 120px;
+                                        minimum: 0;
+                                        maximum: root.cpu_count;
+                                        value: root.max_simultaneous_conversions;
+                                        edited(v) => {
+                                            root.max_simultaneous_conversions = v;
+                                            root.set_max_conversions(v);
+                                        }
+                                    }
+                                }
+                                UiDivider { dark: root.dark_mode; }
+                                UiSettingRow {
+                                    dark: root.dark_mode;
+                                    title: "Video hardware acceleration";
+                                    hint: "Auto uses an NVIDIA (CUDA), AMD (AMF) or Intel (QSV) graphics chip when one is available. Choose Off if video conversions fail.";
+                                    ComboBox {
+                                        width: 140px;
+                                        model: root.hw_accel_modes;
+                                        current-value: root.hw_accel_mode;
+                                        selected(v) => {
+                                            root.hw_accel_mode = v;
+                                            root.set_hw_accel(v);
+                                        }
                                     }
                                 }
                             }
-                            UiDivider { dark: root.dark_mode; }
-                            UiSettingRow {
+
+                            UiSection {
                                 dark: root.dark_mode;
-                                title: "Video hardware acceleration";
-                                hint: "Auto uses an NVIDIA (CUDA), AMD (AMF) or Intel (QSV) graphics chip when one is available. Choose Off if video conversions fail.";
-                                ComboBox {
-                                    width: 140px;
-                                    model: root.hw_accel_modes;
-                                    current-value: root.hw_accel_mode;
-                                    selected(v) => {
-                                        root.hw_accel_mode = v;
-                                        root.set_hw_accel(v);
+                                title: "When conversions finish";
+
+                                UiSettingRow {
+                                    dark: root.dark_mode;
+                                    title: "Copy the new files to the clipboard";
+                                    hint: "Paste them straight into a folder, an e-mail or a chat.";
+                                    Switch {
+                                        checked <=> root.copy_files_in_clipboard_after_conversion;
+                                        toggled => { root.toggle_copy_clipboard(self.checked); }
+                                    }
+                                }
+                                UiDivider { dark: root.dark_mode; }
+                                UiSettingRow {
+                                    dark: root.dark_mode;
+                                    title: "Close the progress window automatically";
+                                    hint: "Only when every file converted. It stays open when something failed, so you can read why.";
+                                    Switch {
+                                        checked <=> root.exit_application_when_conversions_finished;
+                                        toggled => { root.toggle_auto_close(self.checked); }
+                                    }
+                                }
+                                UiSettingRow {
+                                    dark: root.dark_mode;
+                                    title: "Wait before closing (seconds)";
+                                    hint: "";
+                                    enabled-ui: root.exit_application_when_conversions_finished;
+                                    SpinBox {
+                                        width: 120px;
+                                        minimum: 0;
+                                        maximum: 10;
+                                        enabled: root.exit_application_when_conversions_finished;
+                                        value: Math.round(root.exit_delay_seconds);
+                                        edited(v) => {
+                                            root.exit_delay_seconds = v;
+                                            root.set_exit_delay(v);
+                                        }
+                                    }
+                                }
+                            }
+
+                            UiSection {
+                                dark: root.dark_mode;
+                                title: "Appearance";
+
+                                UiSettingRow {
+                                    dark: root.dark_mode;
+                                    title: "Theme";
+                                    hint: "Applies to this window and the progress window. Saved right away.";
+                                    ComboBox {
+                                        width: 160px;
+                                        model: root.theme_modes;
+                                        current-index <=> root.theme_mode_index;
+                                        selected => { root.set_theme_mode(self.current-index); }
+                                    }
+                                }
+                            }
+
+                            UiSection {
+                                dark: root.dark_mode;
+                                title: "Explorer right-click menu";
+                                subtitle: "Right-click files in Explorer and pick a preset to convert them straight away, without opening this window. Changing the menu asks for administrator permission.";
+
+                                if root.shell_menu_status != "" : UiNotice {
+                                    dark: root.dark_mode;
+                                    warning: !root.shell_menu_ok;
+                                    text: root.shell_menu_busy ? "Waiting for Windows… accept the permission prompt to continue." : root.shell_menu_status;
+                                }
+
+                                HorizontalLayout {
+                                    spacing: Theme.s-2;
+                                    alignment: start;
+                                    UiButton {
+                                        text: root.shell_menu_action;
+                                        kind: root.shell_menu_ok ? ButtonKind.Secondary : ButtonKind.Primary;
+                                        dark: root.dark_mode;
+                                        enabled-ui: !root.shell_menu_busy;
+                                        has-icon: true;
+                                        icon: @image-url("icons/plug.svg");
+                                        clicked => { root.register_shell(); }
+                                    }
+                                    if root.shell_menu_added : UiButton {
+                                        text: "Remove from the menu";
+                                        kind: ButtonKind.Ghost;
+                                        dark: root.dark_mode;
+                                        enabled-ui: !root.shell_menu_busy;
+                                        has-icon: true;
+                                        icon: @image-url("icons/x.svg");
+                                        clicked => { root.unregister_shell(); }
+                                    }
+                                }
+                            }
+
+                            UiSection {
+                                dark: root.dark_mode;
+                                title: "Updates";
+
+                                UiSettingRow {
+                                    dark: root.dark_mode;
+                                    title: "Check for updates when this window opens";
+                                    hint: "Only looks up the latest version number; nothing is downloaded without asking.";
+                                    Switch {
+                                        checked <=> root.check_upgrade_at_startup;
+                                        toggled => { root.toggle_check_upgrade(self.checked); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    alignment: start;
+                                    UiButton {
+                                        text: "Check now";
+                                        kind: ButtonKind.Secondary;
+                                        dark: root.dark_mode;
+                                        has-icon: true;
+                                        icon: @image-url("icons/download.svg");
+                                        clicked => { root.check_updates_now(); }
+                                    }
+                                }
+                            }
+
+                            UiSection {
+                                dark: root.dark_mode;
+                                title: "Settings file";
+                                subtitle: root.settings_path;
+
+                                HorizontalLayout {
+                                    spacing: Theme.s-2;
+                                    alignment: start;
+                                    UiButton {
+                                        text: "Open folder";
+                                        kind: ButtonKind.Secondary;
+                                        dark: root.dark_mode;
+                                        has-icon: true;
+                                        icon: @image-url("icons/folder-open.svg");
+                                        clicked => { root.open_settings_folder(); }
+                                    }
+                                    UiButton {
+                                        text: "Restore built-in presets";
+                                        kind: ButtonKind.Ghost;
+                                        dark: root.dark_mode;
+                                        has-icon: true;
+                                        icon: @image-url("icons/rotate-ccw.svg");
+                                        clicked => { root.restore_default_presets(); }
                                     }
                                 }
                             }
                         }
-
-                        UiSection {
-                            dark: root.dark_mode;
-                            title: "When conversions finish";
-
-                            UiSettingRow {
-                                dark: root.dark_mode;
-                                title: "Copy the new files to the clipboard";
-                                hint: "Paste them straight into a folder, an e-mail or a chat.";
-                                Switch {
-                                    checked <=> root.copy_files_in_clipboard_after_conversion;
-                                    toggled => { root.toggle_copy_clipboard(self.checked); }
-                                }
-                            }
-                            UiDivider { dark: root.dark_mode; }
-                            UiSettingRow {
-                                dark: root.dark_mode;
-                                title: "Close the progress window automatically";
-                                hint: "Only when every file converted. It stays open when something failed, so you can read why.";
-                                Switch {
-                                    checked <=> root.exit_application_when_conversions_finished;
-                                    toggled => { root.toggle_auto_close(self.checked); }
-                                }
-                            }
-                            UiSettingRow {
-                                dark: root.dark_mode;
-                                title: "Wait before closing (seconds)";
-                                hint: "";
-                                enabled-ui: root.exit_application_when_conversions_finished;
-                                SpinBox {
-                                    width: 120px;
-                                    minimum: 0;
-                                    maximum: 10;
-                                    enabled: root.exit_application_when_conversions_finished;
-                                    value: Math.round(root.exit_delay_seconds);
-                                    edited(v) => {
-                                        root.exit_delay_seconds = v;
-                                        root.set_exit_delay(v);
-                                    }
-                                }
-                            }
-                        }
-
-                        UiSection {
-                            dark: root.dark_mode;
-                            title: "Appearance";
-
-                            UiSettingRow {
-                                dark: root.dark_mode;
-                                title: "Theme";
-                                hint: "Applies to this window and the progress window. Saved right away.";
-                                ComboBox {
-                                    width: 160px;
-                                    model: root.theme_modes;
-                                    current-index <=> root.theme_mode_index;
-                                    selected => { root.set_theme_mode(self.current-index); }
-                                }
-                            }
-                        }
-
-                        UiSection {
-                            dark: root.dark_mode;
-                            title: "Explorer right-click menu";
-                            subtitle: "Right-click files in Explorer and pick a preset to convert them straight away, without opening this window. Changing the menu asks for administrator permission.";
-
-                            if root.shell_menu_status != "" : UiNotice {
-                                dark: root.dark_mode;
-                                warning: !root.shell_menu_ok;
-                                text: root.shell_menu_busy ? "Waiting for Windows… accept the permission prompt to continue." : root.shell_menu_status;
-                            }
-
-                            HorizontalLayout {
-                                spacing: Theme.s-2;
-                                alignment: start;
-                                UiButton {
-                                    text: root.shell_menu_action;
-                                    kind: root.shell_menu_ok ? ButtonKind.Secondary : ButtonKind.Primary;
-                                    dark: root.dark_mode;
-                                    enabled-ui: !root.shell_menu_busy;
-                                    has-icon: true;
-                                    icon: @image-url("icons/plug.svg");
-                                    clicked => { root.register_shell(); }
-                                }
-                                if root.shell_menu_added : UiButton {
-                                    text: "Remove from the menu";
-                                    kind: ButtonKind.Ghost;
-                                    dark: root.dark_mode;
-                                    enabled-ui: !root.shell_menu_busy;
-                                    has-icon: true;
-                                    icon: @image-url("icons/x.svg");
-                                    clicked => { root.unregister_shell(); }
-                                }
-                            }
-                        }
-
-                        UiSection {
-                            dark: root.dark_mode;
-                            title: "Updates";
-
-                            UiSettingRow {
-                                dark: root.dark_mode;
-                                title: "Check for updates when this window opens";
-                                hint: "Only looks up the latest version number; nothing is downloaded without asking.";
-                                Switch {
-                                    checked <=> root.check_upgrade_at_startup;
-                                    toggled => { root.toggle_check_upgrade(self.checked); }
-                                }
-                            }
-                            HorizontalLayout {
-                                alignment: start;
-                                UiButton {
-                                    text: "Check now";
-                                    kind: ButtonKind.Secondary;
-                                    dark: root.dark_mode;
-                                    has-icon: true;
-                                    icon: @image-url("icons/download.svg");
-                                    clicked => { root.check_updates_now(); }
-                                }
-                            }
-                        }
-
-                        UiSection {
-                            dark: root.dark_mode;
-                            title: "Settings file";
-                            subtitle: root.settings_path;
-
-                            HorizontalLayout {
-                                spacing: Theme.s-2;
-                                alignment: start;
-                                UiButton {
-                                    text: "Open folder";
-                                    kind: ButtonKind.Secondary;
-                                    dark: root.dark_mode;
-                                    has-icon: true;
-                                    icon: @image-url("icons/folder-open.svg");
-                                    clicked => { root.open_settings_folder(); }
-                                }
-                                UiButton {
-                                    text: "Restore built-in presets";
-                                    kind: ButtonKind.Ghost;
-                                    dark: root.dark_mode;
-                                    has-icon: true;
-                                    icon: @image-url("icons/rotate-ccw.svg");
-                                    clicked => { root.restore_default_presets(); }
-                                }
-                            }
                         }
                     }
                 }
             }
 
             // -------------------------------------------------- tab 3: about
-            if root.active_tab == 3 : UiCard {
-                dark: root.dark_mode;
-                pad: Theme.s-6;
-                gap: Theme.s-4;
+            if root.active_tab == 3 : Rectangle {
+                background: Theme.bg(root.dark_mode);
+                vertical-stretch: 1;
 
                 HorizontalLayout {
-                    spacing: Theme.s-4;
-                    alignment: start;
-
-                    Rectangle {
-                        width: 56px;
-                        height: 56px;
-                        border-radius: Theme.r-lg;
-                        background: Theme.accentSoft(root.dark_mode);
-
-                        IconZap {
-                            size: 28px;
-                            tint: Theme.accent(root.dark_mode);
-                            x: (parent.width - self.width) / 2;
-                            y: (parent.height - self.height) / 2;
-                        }
-                    }
+                    alignment: center;
+                    padding-top: Theme.s-8;
+                    padding-left: Theme.s-6;
+                    padding-right: Theme.s-6;
 
                     VerticalLayout {
-                        alignment: center;
-                        spacing: 2px;
-                        Text {
-                            text: "File Converter";
-                            font-size: Theme.t-2xl;
-                            font-weight: Theme.w-semibold;
-                            color: Theme.text(root.dark_mode);
+                        max-width: 640px;
+                        spacing: Theme.s-5;
+
+                        HorizontalLayout {
+                            spacing: Theme.s-4;
+                            alignment: start;
+
+                            Rectangle {
+                                width: 52px;
+                                height: 52px;
+                                border-radius: Theme.r-lg;
+                                background: Theme.accentSoft(root.dark_mode);
+
+                                IconZap {
+                                    size: 26px;
+                                    tint: Theme.accent(root.dark_mode);
+                                    x: (parent.width - self.width) / 2;
+                                    y: (parent.height - self.height) / 2;
+                                }
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                Text {
+                                    text: "File Converter";
+                                    font-size: Theme.t-2xl;
+                                    font-weight: Theme.w-semibold;
+                                    color: Theme.text(root.dark_mode);
+                                }
+                                Text {
+                                    text: "Version " + root.app_version;
+                                    font-size: Theme.t-md;
+                                    color: Theme.textMute(root.dark_mode);
+                                }
+                            }
                         }
+
                         Text {
-                            text: "Version " + root.app_version;
-                            font-size: Theme.t-md;
+                            text: "Convert and compress audio, video, image and document files straight from the right-click menu in Windows Explorer.";
+                            color: Theme.textDim(root.dark_mode);
+                            wrap: word-wrap;
+                        }
+
+                        UiSection {
+                            dark: root.dark_mode;
+                            title: "Quick start";
+
+                            Text {
+                                text: "1. Add File Converter to the Explorer menu (Preferences → Explorer right-click menu).\n2. Select files in Explorer, right-click, choose File Converter and a preset.\n3. Or drop files on this window and press Convert.\n\nTips: Ctrl+S saves. The arrows above the preset list change the order of the menu.";
+                                color: Theme.textDim(root.dark_mode);
+                                wrap: word-wrap;
+                            }
+                        }
+
+                        Text {
+                            text: "A Rust port of File Converter by Adrien Allard. Free software under the GNU GPL v3. Audio and video conversions use FFmpeg.";
+                            font-size: Theme.t-sm;
                             color: Theme.textMute(root.dark_mode);
+                            wrap: word-wrap;
                         }
+
+                        HorizontalLayout {
+                            spacing: Theme.s-2;
+                            alignment: start;
+                            UiButton {
+                                text: "Project page";
+                                kind: ButtonKind.Secondary;
+                                dark: root.dark_mode;
+                                has-icon: true;
+                                icon: @image-url("icons/external-link.svg");
+                                clicked => { root.open_update_url(root.project_url); }
+                            }
+                            UiButton {
+                                text: "Report a problem";
+                                kind: ButtonKind.Ghost;
+                                dark: root.dark_mode;
+                                has-icon: true;
+                                icon: @image-url("icons/external-link.svg");
+                                clicked => { root.open_update_url(root.project_url + "/issues"); }
+                            }
+                        }
+
+                        Rectangle { vertical-stretch: 1; }
                     }
                 }
-
-                Text {
-                    text: "Convert and compress audio, video, image and document files straight from the right-click menu in Windows Explorer.";
-                    color: Theme.textDim(root.dark_mode);
-                    wrap: word-wrap;
-                }
-
-                UiSection {
-                    dark: root.dark_mode;
-                    title: "Quick start";
-
-                    Text {
-                        text: "1. Add File Converter to the Explorer menu (Preferences → Explorer right-click menu).\n2. Select files in Explorer, right-click, choose File Converter and a preset.\n3. Or drop files on this window and press Convert.\n\nTips: Ctrl+S saves. The arrows above the preset list change the order of the menu.";
-                        color: Theme.textDim(root.dark_mode);
-                        wrap: word-wrap;
-                    }
-                }
-
-                Text {
-                    text: "A Rust port of File Converter by Adrien Allard. Free software under the GNU GPL v3. Audio and video conversions use FFmpeg.";
-                    font-size: Theme.t-sm;
-                    color: Theme.textMute(root.dark_mode);
-                    wrap: word-wrap;
-                }
-
-                HorizontalLayout {
-                    spacing: Theme.s-2;
-                    alignment: start;
-                    UiButton {
-                        text: "Project page";
-                        kind: ButtonKind.Secondary;
-                        dark: root.dark_mode;
-                        has-icon: true;
-                        icon: @image-url("icons/external-link.svg");
-                        clicked => { root.open_update_url(root.project_url); }
-                    }
-                    UiButton {
-                        text: "Report a problem";
-                        kind: ButtonKind.Ghost;
-                        dark: root.dark_mode;
-                        has-icon: true;
-                        icon: @image-url("icons/external-link.svg");
-                        clicked => { root.open_update_url(root.project_url + "/issues"); }
-                    }
-                }
-
-                Rectangle { vertical-stretch: 1; }
             }
         }
     }
@@ -1819,10 +1891,10 @@ export component SettingsWindow inherits Window {
     // ------------------------------------------------------------------ toast
     if root.status_msg != "" : Rectangle {
         width: min(toast-row.preferred-width, root.width - 64px);
-        height: 38px;
+        height: 36px;
         x: (root.width - self.width) / 2;
         y: root.height - self.height - Theme.s-5;
-        border-radius: 19px;
+        border-radius: 18px;
         background: Theme.text(root.dark_mode);
         drop-shadow-color: Theme.shadow(root.dark_mode);
         drop-shadow-blur: 16px;
@@ -1862,9 +1934,6 @@ export component ProgressWindow inherits Window {
     min-height: 420px;
     default-font-family: "Segoe UI Variable Text";
     default-font-size: Theme.t-md;
-    // The Fluent widgets (text boxes, drop-downs, switches) follow Windows'
-    // theme unless told otherwise; with the app in light mode on a dark
-    // Windows they drew white text on white boxes. Keep them in step.
     init => { Palette.color-scheme = root.dark_mode ? ColorScheme.dark : ColorScheme.light; }
     changed dark_mode => { Palette.color-scheme = root.dark_mode ? ColorScheme.dark : ColorScheme.light; }
     background: Theme.bg(root.dark_mode);
@@ -1875,11 +1944,8 @@ export component ProgressWindow inherits Window {
     in-out property <string> overall_status_text: "Converting files...";
     in-out property <[JobProgressData]> jobs: [];
     in-out property <bool> is_finished: false;
-    // True once finished with at least one failed or canceled file.
     in-out property <bool> has_failures: false;
-    // Countdown / guidance line under the list ("Closing in 3 s ...").
     in-out property <string> info_message: "";
-    // True while the auto-close countdown runs, to offer "Keep open".
     in-out property <bool> auto_close_pending: false;
 
     callback open_output_folder();
@@ -1893,23 +1959,17 @@ export component ProgressWindow inherits Window {
     callback toggle_theme(bool);
 
     VerticalLayout {
-        padding: Theme.s-4;
-        spacing: Theme.s-3;
+        padding: 0px;
+        spacing: 0px;
 
-        // Header
+        // Flush header
         Rectangle {
-            height: 72px;
-            background: Theme.surface(root.dark_mode);
-            border-radius: Theme.r-lg;
-            border-width: 1px;
-            border-color: Theme.border(root.dark_mode);
-            drop-shadow-color: Theme.shadow(root.dark_mode);
-            drop-shadow-blur: 14px;
-            drop-shadow-offset-y: 1px;
+            height: 66px;
+            background: Theme.panel(root.dark_mode);
 
             HorizontalLayout {
                 padding-left: Theme.s-5;
-                padding-right: Theme.s-2;
+                padding-right: Theme.s-3;
                 spacing: Theme.s-3;
                 alignment: space-between;
 
@@ -1971,68 +2031,77 @@ export component ProgressWindow inherits Window {
             }
         }
 
-        ProgressIndicator {
+        // Sleek full-width progress bar flush under the header
+        UiProgressBar {
+            dark: root.dark_mode;
             progress: root.overall_progress;
+            h: 4px;
+            border-radius: 0px;
+            fill: root.is_finished && root.has_failures ? Theme.warn(root.dark_mode)
+                : root.is_finished ? Theme.success(root.dark_mode)
+                : Theme.accent(root.dark_mode);
         }
 
-        // Jobs
-        UiCard {
-            dark: root.dark_mode;
-            pad: 0px;
-            gap: 0px;
+        // Jobs list
+        ListView {
+            min-width: 0px;
+            vertical-stretch: 1;
+            for job in root.jobs : Rectangle {
+                height: 76px + Theme.s-2;
+                JobRow {
+                    x: Theme.s-4;
+                    y: Theme.s-2;
+                    width: parent.width - 2 * Theme.s-4;
+                    data: job;
+                    dark: root.dark_mode;
+                    cancel(id) => { root.cancel_job(id); }
+                    reveal(id) => { root.reveal_output(id); }
+                }
+            }
+        }
 
-            // ListView only instantiates the rows that are visible, so a
-            // batch of thousands of files stays responsive.
-            ListView {
-                min-width: 0px;
-                for job in root.jobs : Rectangle {
-                    height: 80px + Theme.s-2;
-                    JobRow {
-                        x: Theme.s-3;
-                        y: Theme.s-2;
-                        width: parent.width - 2 * Theme.s-3;
-                        data: job;
+        if root.info_message != "" : Rectangle {
+            height: 36px;
+            background: Theme.panel(root.dark_mode);
+
+            HorizontalLayout {
+                padding-left: Theme.s-4;
+                padding-right: Theme.s-4;
+                spacing: Theme.s-2;
+                alignment: space-between;
+
+                Text {
+                    text: root.info_message;
+                    font-size: Theme.t-md;
+                    color: Theme.textDim(root.dark_mode);
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                if root.auto_close_pending : VerticalLayout {
+                    alignment: center;
+                    UiButton {
+                        text: "Keep open";
+                        kind: ButtonKind.Secondary;
                         dark: root.dark_mode;
-                        cancel(id) => { root.cancel_job(id); }
-                        reveal(id) => { root.reveal_output(id); }
+                        h: 26px;
+                        horizontal-stretch: 0;
+                        clicked => { root.keep_open(); }
                     }
                 }
             }
         }
 
-        if root.info_message != "" : HorizontalLayout {
-            spacing: Theme.s-2;
-            alignment: space-between;
+        UiDivider { dark: root.dark_mode; }
 
-            Text {
-                text: root.info_message;
-                font-size: Theme.t-md;
-                color: Theme.textDim(root.dark_mode);
-                vertical-alignment: center;
-                overflow: elide;
-            }
-
-            if root.auto_close_pending : UiButton {
-                text: "Keep open";
-                kind: ButtonKind.Secondary;
-                dark: root.dark_mode;
-                h: 28px;
-                horizontal-stretch: 0;
-                clicked => { root.keep_open(); }
-            }
-        }
-
-        // Footer actions
+        // Flush footer actions
         Rectangle {
-            height: 54px;
-            background: Theme.surface(root.dark_mode);
-            border-radius: Theme.r-lg;
-            border-width: 1px;
-            border-color: Theme.border(root.dark_mode);
+            height: 52px;
+            background: Theme.panel(root.dark_mode);
 
             HorizontalLayout {
-                padding-left: Theme.s-3;
-                padding-right: Theme.s-3;
+                padding-left: Theme.s-4;
+                padding-right: Theme.s-4;
                 spacing: Theme.s-1;
                 alignment: space-between;
 
@@ -2040,50 +2109,65 @@ export component ProgressWindow inherits Window {
                     spacing: Theme.s-1;
                     alignment: start;
 
-                    UiButton {
-                        text: "Open folder";
-                        kind: ButtonKind.Secondary;
-                        dark: root.dark_mode;
-                        has-icon: true;
-                        icon: @image-url("icons/folder-open.svg");
-                        clicked => { root.open_output_folder(); }
+                    VerticalLayout {
+                        alignment: center;
+                        UiButton {
+                            text: "Open folder";
+                            kind: ButtonKind.Secondary;
+                            dark: root.dark_mode;
+                            has-icon: true;
+                            icon: @image-url("icons/folder-open.svg");
+                            clicked => { root.open_output_folder(); }
+                        }
                     }
 
-                    UiButton {
-                        text: "Copy files";
-                        kind: ButtonKind.Secondary;
-                        dark: root.dark_mode;
-                        has-icon: true;
-                        icon: @image-url("icons/copy.svg");
-                        clicked => { root.copy_output_paths(); }
+                    VerticalLayout {
+                        alignment: center;
+                        UiButton {
+                            text: "Copy files";
+                            kind: ButtonKind.Secondary;
+                            dark: root.dark_mode;
+                            has-icon: true;
+                            icon: @image-url("icons/copy.svg");
+                            clicked => { root.copy_output_paths(); }
+                        }
                     }
 
-                    if !root.is_finished : UiButton {
-                        text: "Cancel all";
-                        kind: ButtonKind.Danger;
-                        dark: root.dark_mode;
-                        has-icon: true;
-                        icon: @image-url("icons/x.svg");
-                        clicked => { root.cancel_all(); }
+                    if !root.is_finished : VerticalLayout {
+                        alignment: center;
+                        UiButton {
+                            text: "Cancel all";
+                            kind: ButtonKind.Danger;
+                            dark: root.dark_mode;
+                            has-icon: true;
+                            icon: @image-url("icons/x.svg");
+                            clicked => { root.cancel_all(); }
+                        }
                     }
 
-                    if root.is_finished && root.has_failures : UiButton {
-                        text: "Retry failed";
-                        kind: ButtonKind.Secondary;
-                        dark: root.dark_mode;
-                        has-icon: true;
-                        icon: @image-url("icons/rotate-ccw.svg");
-                        clicked => { root.retry_failed(); }
+                    if root.is_finished && root.has_failures : VerticalLayout {
+                        alignment: center;
+                        UiButton {
+                            text: "Retry failed";
+                            kind: ButtonKind.Secondary;
+                            dark: root.dark_mode;
+                            has-icon: true;
+                            icon: @image-url("icons/rotate-ccw.svg");
+                            clicked => { root.retry_failed(); }
+                        }
                     }
                 }
 
-                UiButton {
-                    text: root.is_finished ? "Close window" : "Close";
-                    kind: root.is_finished ? ButtonKind.Primary : ButtonKind.Secondary;
-                    dark: root.dark_mode;
-                    has-icon: true;
-                    icon: root.is_finished ? @image-url("icons/check.svg") : @image-url("icons/x.svg");
-                    clicked => { root.close_window(); }
+                VerticalLayout {
+                    alignment: center;
+                    UiButton {
+                        text: root.is_finished ? "Close window" : "Close";
+                        kind: root.is_finished ? ButtonKind.Primary : ButtonKind.Secondary;
+                        dark: root.dark_mode;
+                        has-icon: true;
+                        icon: root.is_finished ? @image-url("icons/check.svg") : @image-url("icons/x.svg");
+                        clicked => { root.close_window(); }
+                    }
                 }
             }
         }

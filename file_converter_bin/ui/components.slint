@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Shared primitives. Every control in the app is one of these, so hover,
-// focus-less states, radii, padding and type come from a single definition
-// instead of being re-typed per screen.
+// radii, padding and type come from a single definition instead of being
+// re-typed per screen.
 //
 // Components take `dark` explicitly: colour lives in `Theme` as pure
 // functions, so there is no hidden global that two windows could fight over.
@@ -22,7 +22,7 @@ export component UiButton inherits Rectangle {
     in property <ButtonKind> kind: ButtonKind.Primary;
     in property <bool> dark: false;
     in property <bool> enabled-ui: true;
-    in property <length> h: 34px;
+    in property <length> h: 32px;
     in property <length> pad-x: Theme.s-3;
     in property <bool> has-icon: false;
     in property <image> icon;
@@ -30,14 +30,14 @@ export component UiButton inherits Rectangle {
 
     height: root.h;
     border-radius: Theme.r-sm;
-    border-width: root.kind == ButtonKind.Ghost ? 0px : 1px;
-    border-color: root.kind == ButtonKind.Primary || root.kind == ButtonKind.Danger
-        ? transparent
+    border-width: root.kind == ButtonKind.Ghost || root.kind == ButtonKind.Primary ? 0px : 1px;
+    border-color: root.kind == ButtonKind.Danger
+        ? Theme.dangerSoft(root.dark)
         : Theme.border(root.dark);
     background: root.kind == ButtonKind.Primary ? Theme.accent(root.dark)
         : root.kind == ButtonKind.Danger ? Theme.dangerSoft(root.dark)
         : root.kind == ButtonKind.Ghost ? transparent
-        : Theme.surface(root.dark);
+        : Theme.surface2(root.dark);
     opacity: root.enabled-ui ? 1.0 : 0.45;
 
     animate background { duration: Theme.fast; easing: ease-out; }
@@ -49,8 +49,6 @@ export component UiButton inherits Rectangle {
         padding-right: root.pad-x;
         spacing: Theme.s-2;
 
-        // Wrapped so the fixed-size icon is centred vertically instead of
-        // sticking to the top of the button.
         if root.has-icon : VerticalLayout {
             alignment: center;
             Icon {
@@ -83,10 +81,13 @@ export component UiButton inherits Rectangle {
             background: root.kind == ButtonKind.Primary ? Theme.accentHover(root.dark)
                 : root.kind == ButtonKind.Danger ? Theme.dangerSoft(root.dark)
                 : Theme.surface3(root.dark);
-            border-color: root.kind == ButtonKind.Secondary ? Theme.borderStrong(root.dark) : transparent;
+            border-color: root.kind == ButtonKind.Secondary ? Theme.borderStrong(root.dark)
+                : root.kind == ButtonKind.Danger ? Theme.danger(root.dark)
+                : transparent;
         }
         pressed when ta.pressed && root.enabled-ui : {
-            background: root.kind == ButtonKind.Primary ? Theme.accentPressed(root.dark) : Theme.surface3(root.dark);
+            background: root.kind == ButtonKind.Primary ? Theme.accentPressed(root.dark)
+                : Theme.surface3(root.dark);
         }
     ]
 }
@@ -95,7 +96,8 @@ export component UiButton inherits Rectangle {
 export component UiIconButton inherits Rectangle {
     in property <image> icon;
     in property <bool> dark: false;
-    in property <length> size: 32px;
+    in property <length> size: 30px;
+    in property <length> icon-size: 15px;
     in property <color> tint: Theme.textDim(root.dark);
     in property <bool> active: false;
     callback clicked();
@@ -108,7 +110,7 @@ export component UiIconButton inherits Rectangle {
 
     Icon {
         source: root.icon;
-        size: 15px;
+        size: root.icon-size;
         tint: root.tint;
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
@@ -138,7 +140,7 @@ export component UiChip inherits Rectangle {
     border-radius: root.h / 2;
     border-width: root.selected ? 0px : 1px;
     border-color: Theme.border(root.dark);
-    background: root.selected ? root.tone : Theme.surface3(root.dark);
+    background: root.selected ? root.tone : Theme.surface2(root.dark);
 
     animate background { duration: Theme.fast; easing: ease-out; }
     animate border-color { duration: Theme.fast; }
@@ -163,19 +165,19 @@ export component UiChip inherits Rectangle {
 
     states [
         hover when ta.has-hover && !root.selected && root.interactive : {
+            background: Theme.surface3(root.dark);
             border-color: Theme.borderStrong(root.dark);
         }
     ]
 }
 
-// Card = surface + hairline + optional elevation. `@children` land inside the
-// padded vertical layout, so screens never redraw the container by hand.
+// Card = surface + hairline + optional elevation.
 export component UiCard inherits Rectangle {
     in property <bool> dark: false;
-    in property <length> pad: Theme.s-3;
-    in property <length> gap: Theme.s-2;
+    in property <length> pad: Theme.s-4;
+    in property <length> gap: Theme.s-3;
     in property <bool> elevated: false;
-    in property <length> radius: Theme.r-lg;
+    in property <length> radius: Theme.r-md;
     in property <color> fill: Theme.surface(root.dark);
 
     border-radius: root.radius;
@@ -183,7 +185,7 @@ export component UiCard inherits Rectangle {
     border-width: 1px;
     border-color: Theme.border(root.dark);
     drop-shadow-color: root.elevated ? Theme.shadow(root.dark) : transparent;
-    drop-shadow-blur: 18px;
+    drop-shadow-blur: 14px;
     drop-shadow-offset-y: 2px;
 
     VerticalLayout {
@@ -196,6 +198,12 @@ export component UiCard inherits Rectangle {
 export component UiDivider inherits Rectangle {
     in property <bool> dark: false;
     height: 1px;
+    background: Theme.border(root.dark);
+}
+
+export component UiDividerV inherits Rectangle {
+    in property <bool> dark: false;
+    width: 1px;
     background: Theme.border(root.dark);
 }
 
@@ -223,8 +231,35 @@ export component UiBadge inherits Rectangle {
     }
 }
 
-// A titled group of related controls (Windows 11 settings style): heading,
-// optional one-line explanation, then the controls.
+// Flat section header with a clean bottom hairline (used in the Preset Editor
+// so the workspace stays open and airy instead of nesting bordered boxes).
+export component UiSectionHeader inherits VerticalLayout {
+    in property <bool> dark: false;
+    in property <string> title;
+    in property <string> subtitle;
+
+    spacing: 4px;
+
+    Text {
+        text: root.title;
+        font-size: Theme.t-lg;
+        font-weight: Theme.w-semibold;
+        color: Theme.text(root.dark);
+    }
+    if root.subtitle != "" : Text {
+        text: root.subtitle;
+        font-size: Theme.t-sm;
+        color: Theme.textMute(root.dark);
+        wrap: word-wrap;
+    }
+    Rectangle {
+        height: 4px;
+    }
+    UiDivider { dark: root.dark; }
+}
+
+// A titled group of related controls (Windows 11 / ZapFast settings style):
+// heading, optional one-line explanation, then the controls.
 export component UiSection inherits Rectangle {
     in property <bool> dark: false;
     in property <string> title;
@@ -232,7 +267,7 @@ export component UiSection inherits Rectangle {
     in property <length> gap: Theme.s-3;
 
     border-radius: Theme.r-md;
-    background: Theme.surface2(root.dark);
+    background: Theme.surface(root.dark);
     border-width: 1px;
     border-color: Theme.border(root.dark);
 
@@ -332,7 +367,7 @@ export component UiNotice inherits Rectangle {
 // column starts at the same x.
 export component UiFieldLabel inherits Text {
     in property <bool> dark: false;
-    width: 112px;
+    width: 120px;
     font-size: Theme.t-md;
     font-weight: Theme.w-medium;
     color: Theme.textDim(root.dark);
@@ -340,4 +375,27 @@ export component UiFieldLabel inherits Text {
     wrap: no-wrap;
     overflow: elide;
     horizontal-stretch: 0;
+}
+
+// Sleek custom progress bar with smooth animated fill.
+export component UiProgressBar inherits Rectangle {
+    in property <bool> dark: false;
+    in property <float> progress: 0.0;
+    in property <color> fill: Theme.accent(root.dark);
+    in property <length> h: 6px;
+
+    height: root.h;
+    border-radius: root.h / 2;
+    background: Theme.surface3(root.dark);
+    clip: true;
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        height: parent.height;
+        width: parent.width * max(0.0, min(1.0, root.progress));
+        border-radius: parent.border-radius;
+        background: root.fill;
+        animate width { duration: Theme.base; easing: ease-out; }
+    }
 }

@@ -9,9 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.13.0] - 2026-12-11
+## [0.13.0] - 2026-12-17
 
 ### Added
+- **New conversion formats & default presets** (`file_converter_core`, `Settings.default.xml`):
+  - Added **Audio** outputs `M4a` (AAC in MP4 container), `Opus` (`libopus`), and `Aiff` (`pcm_s16be`).
+  - Added **Video** output `Mov` (H.264/AAC) and **Video → Animated WebP** (`libwebp`).
+  - Added **Image** outputs `Bmp`, `Tiff`, and `Tga` using native `image` crate encoders.
+  - Added default presets for `Compress Pdf`, `To Mov`, `To Webp (from Video)`, `To M4a`, `To Opus`, `To Aiff`, `To Bmp`, `To Tiff`, `To Tga`, `To Jxl`, and `To Epub`.
 - **Expanded CLI conversion & discovery options** (`file_converter_bin`):
   - Added `-o, --output-dir <DIR>`, `-j, --jobs <N>`, `--hw-accel <auto|off|cuda|amf|qsv>`,
     `--dry-run`, `--no-clipboard`, `--json`, `-q, --quiet`, and `-v, --verbose`
@@ -24,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     additional Windows slash/single-dash argument normalizations.
   - Added unit tests covering CLI argument parsing, normalization, wildcard
     expansion, `--output-dir` template rewriting, and `--for` filtering.
+
+### Changed
+- **Slint GUI redesign** (`file_converter_bin/ui`):
+  - Replaced the floating card-in-card layout with an edge-to-edge split-pane workbench, flush header bar with segmented tab strip, neutral zinc/slate surface hierarchy, category-soft format badges, flat section headers in the preset editor, and custom animated `UiProgressBar` controls.
 
 ### Fixed
 - **CLI exit codes & logging hygiene:** Invalid arguments and missing inputs now

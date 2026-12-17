@@ -18,8 +18,10 @@ pub enum OutputType {
     #[default]
     None,
     Aac,
+    Aiff,
     Avi,
     Avif,
+    Bmp,
     Epub,
     Flac,
     Gif,
@@ -27,13 +29,18 @@ pub enum OutputType {
     Ico,
     Jpg,
     Jxl,
+    M4a,
     Mkv,
+    Mov,
     Mp3,
     Mp4,
     Ogg,
     Ogv,
+    Opus,
     Pdf,
     Png,
+    Tga,
+    Tiff,
     Txt,
     Wav,
     Webm,
@@ -213,9 +220,12 @@ pub fn preset_setting_keys(output_type: OutputType) -> Vec<PresetSettingKey> {
     match output_type {
         // Audio containers
         OutputType::Aac
+        | OutputType::Aiff
         | OutputType::Flac
+        | OutputType::M4a
         | OutputType::Mp3
         | OutputType::Ogg
+        | OutputType::Opus
         | OutputType::Wav => {
             keys.extend_from_slice(AUDIO_SETTINGS);
             match output_type {
@@ -240,6 +250,7 @@ pub fn preset_setting_keys(output_type: OutputType) -> Vec<PresetSettingKey> {
         // Video containers
         OutputType::Avi
         | OutputType::Mkv
+        | OutputType::Mov
         | OutputType::Mp4
         | OutputType::Ogv
         | OutputType::Webm
@@ -256,10 +267,13 @@ pub fn preset_setting_keys(output_type: OutputType) -> Vec<PresetSettingKey> {
 
         // Still images
         OutputType::Avif
+        | OutputType::Bmp
         | OutputType::Ico
         | OutputType::Jpg
         | OutputType::Jxl
         | OutputType::Png
+        | OutputType::Tga
+        | OutputType::Tiff
         | OutputType::Webp => {
             keys.extend_from_slice(IMAGE_SETTINGS);
             if output_type == OutputType::Jpg {
@@ -296,23 +310,30 @@ pub fn preset_setting_keys(output_type: OutputType) -> Vec<PresetSettingKey> {
 impl OutputType {
     /// Every real output format, in the order the preset editor lists them
     /// (grouped by kind, then alphabetical).
-    pub const ALL: [OutputType; 21] = [
+    pub const ALL: [OutputType; 28] = [
         OutputType::Aac,
+        OutputType::Aiff,
         OutputType::Flac,
+        OutputType::M4a,
         OutputType::Mp3,
         OutputType::Ogg,
+        OutputType::Opus,
         OutputType::Wav,
         OutputType::Avi,
         OutputType::Mkv,
+        OutputType::Mov,
         OutputType::Mp4,
         OutputType::Ogv,
         OutputType::Webm,
         OutputType::Avif,
+        OutputType::Bmp,
         OutputType::Gif,
         OutputType::Ico,
         OutputType::Jpg,
         OutputType::Jxl,
         OutputType::Png,
+        OutputType::Tga,
+        OutputType::Tiff,
         OutputType::Webp,
         OutputType::Epub,
         OutputType::Html,
@@ -325,21 +346,28 @@ impl OutputType {
     pub fn kind(&self) -> &'static str {
         match self {
             OutputType::Aac
+            | OutputType::Aiff
             | OutputType::Flac
+            | OutputType::M4a
             | OutputType::Mp3
             | OutputType::Ogg
+            | OutputType::Opus
             | OutputType::Wav => "Audio",
             OutputType::Avi
             | OutputType::Mkv
+            | OutputType::Mov
             | OutputType::Mp4
             | OutputType::Ogv
             | OutputType::Webm => "Video",
             OutputType::Avif
+            | OutputType::Bmp
             | OutputType::Gif
             | OutputType::Ico
             | OutputType::Jpg
             | OutputType::Jxl
             | OutputType::Png
+            | OutputType::Tga
+            | OutputType::Tiff
             | OutputType::Webp => "Image",
             OutputType::Epub | OutputType::Html | OutputType::Pdf | OutputType::Txt => "Document",
             OutputType::None => "Misc",
@@ -349,8 +377,10 @@ impl OutputType {
     pub fn extension(&self) -> &'static str {
         match self {
             OutputType::Aac => "aac",
+            OutputType::Aiff => "aiff",
             OutputType::Avi => "avi",
             OutputType::Avif => "avif",
+            OutputType::Bmp => "bmp",
             OutputType::Epub => "epub",
             OutputType::Flac => "flac",
             OutputType::Gif => "gif",
@@ -358,13 +388,18 @@ impl OutputType {
             OutputType::Ico => "ico",
             OutputType::Jpg => "jpg",
             OutputType::Jxl => "jxl",
+            OutputType::M4a => "m4a",
             OutputType::Mkv => "mkv",
+            OutputType::Mov => "mov",
             OutputType::Mp3 => "mp3",
             OutputType::Mp4 => "mp4",
             OutputType::Ogg => "ogg",
             OutputType::Ogv => "ogv",
+            OutputType::Opus => "opus",
             OutputType::Pdf => "pdf",
             OutputType::Png => "png",
+            OutputType::Tga => "tga",
+            OutputType::Tiff => "tiff",
             OutputType::Txt => "txt",
             OutputType::Wav => "wav",
             OutputType::Webm => "webm",
@@ -378,11 +413,14 @@ impl OutputType {
         matches!(
             self,
             OutputType::Avif
+                | OutputType::Bmp
                 | OutputType::Gif
                 | OutputType::Ico
                 | OutputType::Jpg
                 | OutputType::Jxl
                 | OutputType::Png
+                | OutputType::Tga
+                | OutputType::Tiff
                 | OutputType::Webp
         )
     }
@@ -574,23 +612,35 @@ pub fn is_output_type_compatible_with_category(
     }
     match output_type {
         OutputType::Aac
+        | OutputType::Aiff
         | OutputType::Flac
+        | OutputType::M4a
         | OutputType::Mp3
         | OutputType::Ogg
+        | OutputType::Opus
         | OutputType::Wav => category == FileCategory::Audio || category == FileCategory::Video,
         OutputType::Avi
         | OutputType::Mkv
+        | OutputType::Mov
         | OutputType::Mp4
         | OutputType::Ogv
         | OutputType::Webm => {
             category == FileCategory::Video || category == FileCategory::AnimatedImage
         }
+        OutputType::Webp => {
+            category == FileCategory::Image
+                || category == FileCategory::Document
+                || category == FileCategory::AnimatedImage
+                || category == FileCategory::Video
+        }
         OutputType::Avif
+        | OutputType::Bmp
         | OutputType::Ico
         | OutputType::Jpg
         | OutputType::Jxl
         | OutputType::Png
-        | OutputType::Webp => {
+        | OutputType::Tga
+        | OutputType::Tiff => {
             category == FileCategory::Image
                 || category == FileCategory::Document
                 || category == FileCategory::AnimatedImage

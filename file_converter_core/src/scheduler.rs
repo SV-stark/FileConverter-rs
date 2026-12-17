@@ -154,7 +154,14 @@ pub fn determine_job_engine(preset: &ConversionPreset, input_path: &str) -> JobE
 
     if matches!(
         preset.output_type,
-        OutputType::Pdf | OutputType::Avif | OutputType::Jpg | OutputType::Png | OutputType::Webp
+        OutputType::Pdf
+            | OutputType::Avif
+            | OutputType::Bmp
+            | OutputType::Jpg
+            | OutputType::Png
+            | OutputType::Tga
+            | OutputType::Tiff
+            | OutputType::Webp
     ) && (category == FileCategory::Image || ext == "pdf")
     {
         return JobEngine::Image;

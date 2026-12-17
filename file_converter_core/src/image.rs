@@ -567,6 +567,24 @@ fn save_image(img: &DynamicImage, preset: &ConversionPreset, output_file: &str) 
                 FileConverterError::Image(format!("Failed to save AVIF image: {:?}", e))
             })?;
         }
+        OutputType::Bmp => {
+            let encoder = image::codecs::bmp::BmpEncoder::new(&mut writer);
+            img.write_with_encoder(encoder).map_err(|e| {
+                FileConverterError::Image(format!("Failed to save BMP image: {:?}", e))
+            })?;
+        }
+        OutputType::Tiff => {
+            let encoder = image::codecs::tiff::TiffEncoder::new(&mut writer);
+            img.write_with_encoder(encoder).map_err(|e| {
+                FileConverterError::Image(format!("Failed to save TIFF image: {:?}", e))
+            })?;
+        }
+        OutputType::Tga => {
+            let encoder = image::codecs::tga::TgaEncoder::new(&mut writer);
+            img.write_with_encoder(encoder).map_err(|e| {
+                FileConverterError::Image(format!("Failed to save TGA image: {:?}", e))
+            })?;
+        }
         other => {
             return Err(FileConverterError::Image(format!(
                 "The image engine cannot write '{}' output",

@@ -187,7 +187,12 @@ pub fn get_ffmpeg_passes(
     // Attach hardware acceleration before input file for video targets
     let is_video_output = matches!(
         preset.output_type,
-        OutputType::Mp4 | OutputType::Avi | OutputType::Mkv | OutputType::Webm | OutputType::Ogv
+        OutputType::Mp4
+            | OutputType::Mov
+            | OutputType::Avi
+            | OutputType::Mkv
+            | OutputType::Webm
+            | OutputType::Ogv
     );
     if is_video_output {
         base_args.extend(hw_input_args);
@@ -229,7 +234,7 @@ pub fn get_ffmpeg_passes(
     let aac_metadata = vec!["-write_apetag".to_string(), "1".to_string()];
 
     match preset.output_type {
-        OutputType::Aac => {
+        OutputType::Aac | OutputType::M4a => {
             let channel_args = compute_audio_channel_args(preset);
             let bitrate = preset
                 .get_setting_value("AudioBitrate")
@@ -240,6 +245,7 @@ pub fn get_ffmpeg_passes(
             let mut arguments = base_args.clone();
             arguments.push("-i".to_string());
             arguments.push(input_path.to_string());
+            arguments.push("-vn".to_string());
             arguments.push("-c:a".to_string());
             arguments.push("aac".to_string());
             arguments.push("-q:a".to_string());
@@ -252,7 +258,64 @@ pub fn get_ffmpeg_passes(
                 arguments.push("-af".to_string());
                 arguments.push(af);
             }
-            arguments.extend(aac_metadata);
+            if preset.output_type == OutputType::Aac {
+                arguments.extend(aac_metadata);
+            }
+            arguments.push(output_path.to_string());
+
+            passes.push(FfmpegPass {
+                name: "Conversion".to_string(),
+                arguments,
+                file_to_delete: None,
+            });
+        }
+        OutputType::Aiff => {
+            let channel_args = compute_audio_channel_args(preset);
+            let mut arguments = base_args.clone();
+            arguments.push("-i".to_string());
+            arguments.push(input_path.to_string());
+            arguments.push("-vn".to_string());
+            arguments.push("-c:a".to_string());
+            arguments.push("pcm_s16be".to_string());
+            if !channel_args.is_empty() {
+                arguments.push("-ac".to_string());
+                arguments.push(channel_args);
+            }
+            if let Some(af) = compute_audio_filter_args(preset) {
+                arguments.push("-af".to_string());
+                arguments.push(af);
+            }
+            arguments.push(output_path.to_string());
+
+            passes.push(FfmpegPass {
+                name: "Conversion".to_string(),
+                arguments,
+                file_to_delete: None,
+            });
+        }
+        OutputType::Opus => {
+            let channel_args = compute_audio_channel_args(preset);
+            let bitrate = preset
+                .get_setting_value("AudioBitrate")
+                .and_then(|v| v.parse::<i32>().ok())
+                .unwrap_or(128);
+
+            let mut arguments = base_args.clone();
+            arguments.push("-i".to_string());
+            arguments.push(input_path.to_string());
+            arguments.push("-vn".to_string());
+            arguments.push("-c:a".to_string());
+            arguments.push("libopus".to_string());
+            arguments.push("-b:a".to_string());
+            arguments.push(format!("{}k", bitrate));
+            if !channel_args.is_empty() {
+                arguments.push("-ac".to_string());
+                arguments.push(channel_args);
+            }
+            if let Some(af) = compute_audio_filter_args(preset) {
+                arguments.push("-af".to_string());
+                arguments.push(af);
+            }
             arguments.push(output_path.to_string());
 
             passes.push(FfmpegPass {
@@ -488,7 +551,7 @@ pub fn get_ffmpeg_passes(
                 file_to_delete: None,
             });
         }
-        OutputType::Mkv | OutputType::Mp4 => {
+        OutputType::Mkv | OutputType::Mov | OutputType::Mp4 => {
             let quality = preset
                 .get_setting_value("VideoQuality")
                 .and_then(|v| v.parse::<i32>().ok())
@@ -804,6 +867,35 @@ pub fn get_ffmpeg_passes(
                 file_to_delete: None,
             });
         }
+        OutputType::Webp => {
+            let base_transform = compute_transform_args(preset, resolved_hw_accel);
+            let fps = preset
+                .get_setting_value("VideoFramesPerSecond")
+                .and_then(|v| v.trim().parse::<i32>().ok())
+                .unwrap_or(15);
+            let video_chain = if base_transform.is_empty() {
+                format!("fps={}", fps)
+            } else {
+                format!("{},fps={}", base_transform, fps)
+            };
+
+            let mut arguments = base_args.clone();
+            arguments.push("-i".to_string());
+            arguments.push(input_path.to_string());
+            arguments.push("-c:v".to_string());
+            arguments.push("libwebp".to_string());
+            arguments.push("-loop".to_string());
+            arguments.push("0".to_string());
+            arguments.push("-vf".to_string());
+            arguments.push(video_chain);
+            arguments.push(output_path.to_string());
+
+            passes.push(FfmpegPass {
+                name: "WebP Conversion".to_string(),
+                arguments,
+                file_to_delete: None,
+            });
+        }
         OutputType::Jxl => {
             let mut arguments = base_args.clone();
             arguments.push("-i".to_string());
@@ -857,7 +949,10 @@ fn compute_transform_args(preset: &ConversionPreset, hw_accel: HardwareAccelerat
         .and_then(|v| v.trim().replace(',', ".").parse::<f32>().ok())
         .unwrap_or(0.0);
 
-    let is_h264 = preset.output_type == OutputType::Mkv || preset.output_type == OutputType::Mp4;
+    let is_h264 = matches!(
+        preset.output_type,
+        OutputType::Mkv | OutputType::Mov | OutputType::Mp4
+    );
     let is_video = is_h264
         || matches!(
             preset.output_type,
