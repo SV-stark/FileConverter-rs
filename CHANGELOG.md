@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-17
+
+### Changed
+- Upgraded `ebook-rs` from `0.21.2` to `0.22.0`.
+
 ## [0.13.0] - 2026-12-17
 
 ### Added

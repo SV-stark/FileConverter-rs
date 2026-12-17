@@ -1538,9 +1538,9 @@ checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
 name = "ebook-rs"
-version = "0.21.2"
+version = "0.22.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "885f675fbed998e8f7c769874d3831705519e0f65cd801df5c1947c3d372368b"
+checksum = "48b014548cb3463566000a7fe11b0e108f08c0c0023cc951d4fbb7d3662b6c17"
 dependencies = [
  "aes",
  "ahash",
@@ -1822,7 +1822,7 @@ dependencies = [
 
 [[package]]
 name = "file_converter_bin"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "clap",
  "file_converter_core",
@@ -1841,7 +1841,7 @@ dependencies = [
 
 [[package]]
 name = "file_converter_core"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "ahash",
  "bytemuck",
@@ -1884,7 +1884,7 @@ dependencies = [
 
 [[package]]
 name = "file_converter_shell"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "file_converter_core",
  "scopeguard",
