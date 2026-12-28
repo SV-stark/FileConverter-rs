@@ -132,7 +132,7 @@ fn convert_office_to_pdf_with_progress(
                      Write-Output 'PROGRESS:0.40:Opening presentation'; \
                      $doc = $ppt.Presentations.Open('{}', $true, $true, $false); \
                      Write-Output 'PROGRESS:0.75:Exporting PDF'; \
-                     $doc.ExportAsFixedFormat('{}', 2); \
+                     $doc.SaveAs('{}', 32); \
                      Write-Output 'PROGRESS:0.95:Closing PowerPoint'; \
                  }} finally {{ \
                      if ($doc) {{ $doc.Close(); }} \
@@ -305,7 +305,7 @@ pub fn convert_office_batch_to_pdf(app: &str, input_output_pairs: &[(&str, &str)
             for (inp, out) in input_output_pairs {
                 pair_code.push_str(&format!(
                     "$doc = $ppt.Presentations.Open('{}', $true, $true, $false); \
-                     $doc.ExportAsFixedFormat('{}', 2); \
+                     $doc.SaveAs('{}', 32); \
                      $doc.Close(); $doc = $null; ",
                     inp.replace('\'', "''"),
                     out.replace('\'', "''")

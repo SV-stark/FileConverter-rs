@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-28
+
+### Fixed
+- **PowerPoint (`.pptx`) to `.pdf` conversion failure ([#3](https://github.com/SV-stark/FileConverter-rs/issues/3)).** Switched PowerPoint COM automation from `$doc.ExportAsFixedFormat(..., 2)` (which failed in PowerShell with a type conversion error on the format enum argument) to `$doc.SaveAs(..., 32)` (`ppSaveAsPDF`) in both single and batch conversion paths.
+
+### Changed
+- Updated `Cargo.lock` dependencies to the latest compatible versions.
+
 ## [0.13.1] - 2026-12-17
 
 ### Changed
